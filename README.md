@@ -4,7 +4,7 @@ Order from a six-city catalogue through a conversational web app or an authentic
 
 **[Try the live demo](https://twiggy-genie-z5il.onrender.com)** · [Health check](https://twiggy-genie-z5il.onrender.com/healthz)
 
-The free Singapore instance runs the local planner with temporary storage. Allow time for startup after inactivity. Use `https://twiggy-genie-z5il.onrender.com/mcp` for Streamable HTTP. To create a disposable test token, follow the instructions under [External MCP client](#external-mcp-client) with `BASE=https://twiggy-genie-z5il.onrender.com`. Keep tokens private.
+The free Singapore instance uses Groq for intent extraction with a local fallback with temporary storage. Allow time for startup after inactivity. Use `https://twiggy-genie-z5il.onrender.com/mcp` for Streamable HTTP. To create a disposable test token, follow the instructions under [External MCP client](#external-mcp-client) with `BASE=https://twiggy-genie-z5il.onrender.com`. Keep tokens private.
 
 [Set up a separate Render demo](https://render.com/deploy?repo=https://github.com/tharunmudavath123/twiggy-genie) · [Architecture](ARCHITECTURE.md) · [Recorded evaluation](results.json)
 
@@ -64,7 +64,7 @@ Configure these variables in the server environment only. Restart after changing
 | LLM_MODEL | Tool-capable model ID, defaults to gpt-4.1-mini |
 | LLM_INPUT_PER_M / LLM_OUTPUT_PER_M | Provider USD per million input and output tokens for cost estimates |
 
-Only food request text is submitted for parsing. Avoid sending sensitive information. The model supplies a validated search intent. The server handles all transactions. Invalid responses and timeouts switch to local parsing. The model contract was tested with a mock HTTP transport. A live provider run is pending.
+Only food request text is submitted for parsing. Avoid sending sensitive information. The model supplies a validated search intent. The server handles all transactions. Invalid responses and timeouts switch to local parsing. The model contract was tested with a mock HTTP transport. A hosted Groq request also returned a validated intent. The recorded 40-task benchmark below uses local parsing.
 
 ## Tests and results
 

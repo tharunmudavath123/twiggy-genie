@@ -129,6 +129,32 @@ class CommerceTests(unittest.TestCase):
                 and R[x.restaurant_id]["rating"] >= 4
             )
 
+    def test_generic_model_query(self):
+        from agent import respond
+        from planner import Intent
+        import commerce
+
+        async def call(name, **args):
+            return getattr(commerce, name)(**args).model_dump()
+
+        with patch(
+            "agent.extract",
+            return_value=Intent(query="spicy vegetarian meal", diet="veg"),
+        ):
+            result = asyncio.run(
+                respond(
+                    "Find a spicy vegetarian meal under ₹300 within 30 minutes, no peanuts",
+                    call,
+                    {},
+                    None,
+                )
+            )
+        self.assertIn("Say yes", result)
+        cart = view_cart()
+        self.assertLess(cart.total, 300)
+        self.assertLessEqual(cart.eta_minutes, 30)
+        self.assertNotIn("peanut", cart.items[0].allergens)
+
     def test_model_contract(self):
         async def run():
             log = asyncio.Queue()

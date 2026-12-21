@@ -278,7 +278,14 @@ async def respond(message, call, state, emit):
     if not query and not cuisine and not rest and not swap:
         if plan.clarify:
             return "What dish or cuisine sounds good to you?"
-        query = plan.query.lower()
+        # A model may echo broad preferences as a literal dish name.
+        # Keep explicit dish words and apply restrictions via typed filters.
+        query = re.sub(
+            r"\b(?:a|an|any|some|something|spicy|hot|mild|veg|vegetarian|jain|food|meal|dish|option|lunch|breakfast|dinner|item|teekha|khana)\b",
+            " ",
+            plan.query.lower(),
+        )
+        query = " ".join(query.split())
         cuisine = plan.cuisine
     if not (
         rest
