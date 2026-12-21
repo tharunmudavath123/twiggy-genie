@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local commerce state and downloaded fixtures
+*.db*
+data/

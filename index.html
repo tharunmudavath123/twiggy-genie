@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Twiggy Genie · Food delivery demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f8f6ef;
+      color: #153d31;
+      font: 16px/1.5 system-ui;
+    }
+    header,
+    main {
+      max-width: 1080px;
+      margin: auto;
+      padding: 24px;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    header {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+    i {
+      color: #c74a1a;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 22px;
+    }
+    article,
+    aside {
+      border: 1px solid #deded1;
+      padding: 26px;
+      border-radius: 24px;
+      background: white;
+    }
+    aside {
+      align-self: start;
+    }
+    h1 {
+      font: normal clamp(34px, 4vw, 54px)/1.1 Georgia;
+      margin: 10px 0 18px;
+    }
+    h2 {
+      margin: 0;
+    }
+    small,
+    summary {
+      color: #597166;
+      font-size: 13px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      background: #fff;
+      color: inherit;
+      border: 1px solid #d7dfd7;
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-width: 0;
+    }
+    input,
+    select {
+      width: 100%;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #17704f;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    .primary {
+      background: #124936;
+      color: white;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 16px 0;
+    }
+    .chips button {
+      font-size: 13px;
+      background: #fcfaf3;
+    }
+    #feed {
+      max-height: 44vh;
+      overflow: auto;
+    }
+    #feed p {
+      background: #eff5ed;
+      padding: 12px 16px;
+      border-radius: 16px;
+      max-width: 90%;
+      width: fit-content;
+      overflow-wrap: anywhere;
+    }
+    #feed .me {
+      margin-left: auto;
+      background: #ffeadc;
+    }
+    details {
+      margin-top: 20px;
+      border-top: 1px solid #eee;
+      padding-top: 14px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      margin: 10px 0;
+    }
+    #events {
+      color: #a84112;
+      font-size: 14px;
+    }
+    #notice {
+      color: #a32f11;
+    }
+    @media (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+      article,
+      aside {
+        padding: 18px;
+      }
+    }
+  </style>
+  <header>
+    <span>Twiggy <i>Genie</i></span
+    ><small>Simulated delivery</small>
+  </header>
+  <main>
+    <article>
+      <small>YOUR FOOD ASSISTANT</small>
+      <h1>What are you craving?</h1>
+      <div id="feed" aria-live="polite"></div>
+      <div id="events"></div>
+      <div class="chips">
+        <button>Spicy veg under ₹300</button><button>Make it two</button
+        ><button>Preview</button><button>Clear cart</button
+        ><button>Track order</button>
+      </div>
+      <form class="row" id="chat">
+        <input
+          aria-label="Order request"
+          id="input"
+          placeholder="Ask for a dish or set a budget…"
+          maxlength="600"
+          required
+        /><button class="primary">Send</button>
+      </form>
+      <div id="notice" role="alert"></div>
+    </article>
+    <aside>
+      <h2>Your cart</h2>
+      <p id="who"></p>
+      <div id="items"></div>
+      <strong id="total"></strong>
+      <details>
+        <summary>Delivery & food preferences</summary>
+        <form id="preferences">
+          <label
+            >City<select name="city">
+              <option>Bengaluru</option>
+              <option>Delhi</option>
+              <option>Mumbai</option>
+              <option>Hyderabad</option>
+              <option>Chennai</option>
+              <option>Pune</option>
+            </select></label
+          >
+          <label
+            >Address<input name="address" required value="City centre"
+          /></label>
+          <label
+            >Diet<select name="diet">
+              <option>veg</option>
+              <option>jain</option>
+              <option>eggetarian</option>
+              <option>nonveg</option>
+            </select></label
+          >
+          <label
+            >Allergens, comma separated<input name="allergens" value="peanut"
+          /></label>
+          <label
+            >Budget in ₹<input
+              name="budget"
+              type="number"
+              min="1"
+              value="500"
+              required
+          /></label>
+          <small>ETA uses city centre. Saving clears the cart.</small
+          ><br /><button>Save preferences</button>
+        </form>
+      </details>
+      <details>
+        <summary>Account</summary>
+        <form id="account">
+          <label>Email<input name="email" type="email" required /></label
+          ><label
+            >Password<input
+              name="password"
+              type="password"
+              minlength="8"
+              required
+          /></label>
+          <button value="signup">Sign up</button>
+          <button value="login">Log in</button>
+        </form>
+        <p><button id="logout">Sign out</button></p>
+      </details>
+    </aside>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id);
+    let token = sessionStorage.token,
+      busy = false;
+    function profile() {
+      const p = Object.fromEntries(new FormData(el("preferences")));
+      p.allergens = p.allergens
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+      p.budget = Number(p.budget);
+      return p;
+    }
+    async function api(path, body, method = body ? "POST" : "GET") {
+      const r = await fetch("/api/" + path, {
+        method,
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+      if (!r.ok) {
+        const d = (await r.json()).detail;
+        throw Error(typeof d === "string" ? d : d[0].msg);
+      }
+      return path === "chat" || path === "events" ? r : r.json();
+    }
+    function show(target, tag, text, cls = "") {
+      const x = document.createElement(tag);
+      x.textContent = text;
+      x.className = cls;
+      el(target).append(x);
+      return x;
+    }
+    function error(e) {
+      el("notice").textContent = e.message;
+    }
+    async function refresh() {
+      const c = await api("tools/view_cart", {});
+      el("items").replaceChildren();
+      for (const x of c.items) {
+        show(
+          "items",
+          "p",
+          x.quantity + " × " + x.name + " · ₹" + x.price * x.quantity,
+        );
+        show(
+          "items",
+          "small",
+          x.id +
+            " · " +
+            x.restaurant +
+            " · Spice " +
+            x.spice_level +
+            "/5 · Listed allergens: " +
+            (x.allergens.join(", ") || "none"),
+        );
+      }
+      el("total").textContent = c.total
+        ? "₹" + c.total + " · " + c.eta_minutes + " min"
+        : "No dishes yet";
+    }
+    async function lines(response, callback) {
+      let buffer = "";
+      for await (const piece of response.body.pipeThrough(
+        new TextDecoderStream(),
+      )) {
+        const lines = (buffer + piece).split("\n");
+        buffer = lines.pop();
+        lines.forEach(callback);
+      }
+    }
+    async function send(text) {
+      if (busy || !text.trim()) return;
+      busy = true;
+      el("notice").textContent = "";
+      el("input").value = "";
+      show("feed", "p", text, "me");
+      const trace = show("feed", "small", ""),
+        answer = show("feed", "p", "");
+      try {
+        await lines(await api("chat", { text }), (line) => {
+          if (!line) return;
+          const r = JSON.parse(line);
+          if (r.tool)
+            trace.textContent += (trace.textContent ? " → " : "") + r.tool;
+          else answer.textContent += r.text;
+          el("feed").scrollTop = el("feed").scrollHeight;
+        });
+        await refresh();
+      } catch (e) {
+        error(e);
+      } finally {
+        busy = false;
+      }
+    }
+    el("chat").onsubmit = (e) => {
+      e.preventDefault();
+      send(el("input").value);
+    };
+    document
+      .querySelectorAll(".chips button")
+      .forEach((b) => (b.onclick = () => send(b.textContent)));
+    el("account").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        sessionStorage.token = (
+          await api(e.submitter.value, {
+            ...Object.fromEntries(new FormData(e.target)),
+            profile: profile(),
+          })
+        ).token;
+        location.reload();
+      } catch (e) {
+        error(e);
+      }
+    };
+    el("logout").onclick = async () => {
+      try {
+        await api("logout", {});
+      } finally {
+        sessionStorage.clear();
+        location.reload();
+      }
+    };
+    el("preferences").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api("profile", profile(), "PUT");
+        location.reload();
+      } catch (e) {
+        error(e);
+      }
+    };
+    async function start() {
+      if (!token)
+        sessionStorage.token = token = (await api("eval/token", profile()))
+          .token;
+      const p = await api("profile");
+      for (const k of Object.keys(p))
+        if (el("preferences").elements[k])
+          el("preferences").elements[k].value = p[k];
+      el("who").textContent =
+        p.city + " · " + p.diet + " · ₹" + p.budget + " limit";
+      show(
+        "feed",
+        "p",
+        "Tell me a dish, your budget and how soon you need it. I’ll show the cart before you confirm.",
+      );
+      await refresh();
+      await lines(await api("events"), (line) => {
+        if (line.startsWith("data: "))
+          el("events").textContent = JSON.parse(line.slice(6)).join(" · ");
+      });
+    }
+    start().catch(error);
+  </script>
+</html>

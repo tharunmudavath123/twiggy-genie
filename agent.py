@@ -1,0 +1,244 @@
+"""Bounded natural-language planner. Only a standalone affirmative can commit."""
+
+import re
+
+from commerce import D, R, normalize
+
+
+def number(text):
+    return {"two": 2, "do": 2, "three": 3, "teen": 3, "one": 1, "ek": 1, "four": 4}.get(
+        text, int(text) if text.isdigit() else 1
+    )
+
+
+def summary(cart):
+    return (
+        ", ".join(f"{x['quantity']} × {x['name']}" for x in cart["items"])
+        + f" · ₹{cart['total']} · {cart['eta_minutes']} min"
+    )
+
+
+async def respond(message, call, state):
+    t = message.lower().strip().strip("!.? ")
+    pending = state.pop("ticket", None)
+
+    async def preview(cart, previous=""):
+        if not cart["items"]:
+            return "Your cart is empty."
+        q = await call(
+            "preview_order",
+            revision=cart["revision"],
+            previous_confirmation_id=previous,
+        )
+        state["ticket"] = q
+        note = (
+            "Above ₹2,000. Say yes to review once more."
+            if q["requires_second_confirmation"]
+            else "Say yes to place this order."
+        )
+        return f"{q['items'][0]['restaurant']} · {summary(q)}. {note}"
+
+    if t in ("yes", "yes please", "confirm", "haan", "ha", "yes place it"):
+        if not pending:
+            return "Which cart should I confirm? Ask for a preview first."
+        if pending["requires_second_confirmation"]:
+            return await preview(pending, pending["confirmation_id"])
+        o = await call("place_order", confirmation_id=pending["confirmation_id"])
+        state.clear()
+        return "Order placed · " + o["order_id"] + " · " + summary(o["cart"])
+    if t in ("no", "nahi", "stop"):
+        return "No order placed. You can edit your cart."
+    if t.startswith(("track", "where is", "cancel", "status")):
+        o = await call("track_order")
+        if t.startswith("cancel"):
+            o = await call("cancel_order", order_id=o["order_id"])
+        return o["order_id"] + " · " + o["status"]
+    cart = await call("view_cart")
+    lines = cart["items"]
+
+    async def edit(**kwargs):
+        result = await call("add_to_cart", revision=cart["revision"], **kwargs)
+        return await preview(result)
+
+    if t in ("clear", "clear cart", "empty cart"):
+        state.clear()
+        return await edit(mode="clear", dish_id="")
+    if "usual" in t or "reorder" in t:
+        o = await call("track_order")
+        if lines or len(o["cart"]["items"]) != 1 or o["status"] == "CANCELLED":
+            return "Which dish should I add from your last order?"
+        x = o["cart"]["items"][0]
+        return await edit(dish_id=x["id"], quantity=x["quantity"])
+    if t in (
+        "cart",
+        "checkout",
+        "preview",
+        "view cart",
+        "preview order",
+        "place order",
+    ):
+        return await preview(cart)
+    if t.startswith("remove"):
+        match = [
+            x
+            for x in lines
+            if x["id"].lower() in t
+            or any(w in x["name"].lower().split() for w in t.split()[1:])
+        ]
+        if len(match) != 1:
+            return "Which dish ID should I remove?"
+        return await edit(mode="set", dish_id=match[0]["id"], quantity=0)
+    qty = re.search(
+        r"\b(?:make it |for |order |get me |add |^)(one|two|three|four|ek|do|teen|\d+)\b",
+        t,
+    )
+    n = number(qty[1]) if qty else 1
+    if t.startswith(("make it", "double")):
+        if len(lines) != 1:
+            return "Which dish should I change the quantity of?"
+        if not qty and not t.startswith("double"):
+            return "How many servings would you like?"
+        x = lines[0]
+        if t.startswith("double"):
+            n = x["quantity"] * 2
+        if n * x["price"] > state.get("cap", 100000):
+            return "That exceeds your requested limit. What quantity would you like?"
+        return await edit(dish_id=x["id"], mode="set", quantity=n)
+    if not 1 <= n <= 99:
+        return "How many servings between 1 and 99 would you like?"
+    swap = t.startswith(("swap", "replace", "less spicy"))
+    old = None
+    if swap:
+        targets = (
+            lines
+            if len(lines) <= 1
+            else [
+                x
+                for x in lines
+                if any(
+                    w in x["name"].lower().split() for w in t.split(" for ")[0].split()
+                )
+            ]
+        )
+        if len(targets) != 1:
+            return "Which cart item should I swap?"
+        old = targets[0]
+        n = old["quantity"]
+        t = re.split(" for | with ", t)[-1]
+    filters = dict(state.get("filters", {}))
+    if "less spicy" in t:
+        filters.update(min_spice=1, max_spice=old["spice_level"] - 1 if old else 2)
+    elif re.search(r"not spicy|mild|kam teekha", t):
+        filters.update(min_spice=1, max_spice=2)
+    elif re.search("spicy|teekha|tikha", t):
+        filters.update(min_spice=4, max_spice=5)
+    if "jain" in t:
+        filters["diet"] = "jain"
+    elif re.search(r"(?<!non )(?<!non-)\bveg(etarian)?\b", t):
+        filters["veg"] = True
+    for a in (
+        "peanut",
+        "tree nut",
+        "shellfish",
+        "dairy",
+        "egg",
+        "gluten",
+        "soy",
+        "nuts",
+        "milk",
+    ):
+        if re.search(
+            r"(no |without |avoid |allergic to )" + a + r"|" + a + r"[- ]free", t
+        ):
+            filters["exclude_allergens"] = normalize(
+                filters.get("exclude_allergens", []) + [a]
+            )
+    eta = re.search(r"(\d+)\s*min", t)
+    if eta:
+        filters["max_eta"] = int(eta[1])
+    price = re.search(
+        r"(under|below|within|budget|up to|₹)\s*₹?\s*(\d+)(?!\d|\s*min)", t
+    )
+    if price:
+        state["cap"] = int(price[2]) - int(price[1] in ("under", "below"))
+    cap = state.get("cap", 100000)
+    state["filters"] = filters
+    cuisine = next(
+        (
+            x
+            for x in sorted({r["cuisine"] for r in R.values()})
+            if x.lower().rstrip("s") in t
+        ),
+        "",
+    )
+    rest = next(
+        (
+            r["id"]
+            for r in R.values()
+            if re.search(r"\b" + re.escape(r["name"].lower()) + r"\b", t)
+        ),
+        "",
+    )
+    if "from " in t and not rest:
+        return "I couldn’t match that restaurant. What is its exact name?"
+    clean = t.replace("biryanis", "biryani")
+    names = {d["name"].lower().split(" (")[0] for d in D.values()}
+    query = next((x for x in sorted(names, key=len, reverse=True) if x in clean), "")
+    if not query:
+        query = next(
+            (
+                x
+                for x in [
+                    "chicken biryani",
+                    "paneer",
+                    "biryani",
+                    "dosa",
+                    "salad",
+                    "noodles",
+                    "rice",
+                    "idli",
+                    "chicken",
+                    "prawn",
+                    "fish",
+                    "mutton",
+                    "thali",
+                    "brownie",
+                    "chaat",
+                    "roll",
+                    "paratha",
+                ]
+                if x in clean
+            ),
+            "",
+        )
+    if not (
+        rest
+        or cuisine
+        or query
+        or swap
+        or re.search(
+            "lunch|dinner|breakfast|jain|spicy|teekha|tikha|mild|vegetarian|recommend|surprise|healthy",
+            t,
+        )
+    ):
+        return "What dish or cuisine sounds good to you?"
+    available = cap - cart["total"] + (old["quantity"] * old["price"] if old else 0)
+    if lines and (not old or len(lines) > 1):
+        rest = rest or lines[0]["restaurant_id"]
+    result = await call(
+        "search_restaurants",
+        query=query,
+        cuisine=cuisine,
+        restaurant_id=rest,
+        max_price=available // n,
+        **filters,
+    )
+    if not result["dishes"]:
+        return "No matching dish fits your city, food restrictions and limits. Would you like another dish?"
+    x = result["dishes"][0]
+    return await edit(
+        dish_id=x["id"],
+        quantity=n,
+        mode="replace" if old else "add",
+        replace_id=old["id"] if old else "",
+    )
