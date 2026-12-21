@@ -403,9 +403,21 @@ function chatLine(t, c = "") {
 function scroll() {
   $("thread").scrollTop = $("thread").scrollHeight;
 }
+function setBusy(value) {
+  busy = value;
+  $("composer").setAttribute("aria-busy", String(value));
+  for (const button of document.querySelectorAll(
+    "#clear, #invite, #edit, #location, #composer .send, .chips button, .step button, #tracking button",
+  )) {
+    button.disabled = value;
+  }
+  $("preview").disabled = value || !cart?.items.length;
+  if (value) $("status").textContent = "Updating your cart…";
+  else statusLabel();
+}
 async function send(text, label = text) {
   if (busy || !text.trim()) return;
-  busy = true;
+  setBusy(true);
   $("input").value = "";
   $("confirm").hidden = true;
   $("preview").hidden = false;
@@ -445,7 +457,7 @@ async function send(text, label = text) {
   } catch (e) {
     error(e);
   } finally {
-    busy = false;
+    setBusy(false);
   }
 }
 $("composer").onsubmit = (e) => {
@@ -497,7 +509,8 @@ function track([id, s]) {
     bar.max = 5;
     bar.value = stages.indexOf(s) + 1;
     if (stages.indexOf(s) < 2)
-      btn(p, "Cancel order", () => send("Cancel order"), "link");
+      btn(p, "Cancel order", () => send("Cancel order"), "link").disabled =
+        busy;
   }
   chatLine("Delivery update · " + s.toLowerCase().replaceAll("_", " "), "live");
 }
