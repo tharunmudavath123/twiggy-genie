@@ -1,27 +1,48 @@
 import asyncio
 import hashlib
 import json
+import os
 import secrets
 import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from pydantic import BaseModel, Field
 
 from agent import respond
 from commerce import Profile, account, db, digest, mcp, nonce, track_order, uid
+from groups import router
 
 remote = mcp.streamable_http_app()
 
 
 @asynccontextmanager
 async def lifespan(app):
+    async def cleanup():
+        while True:
+            with db() as c:
+                c.execute("DELETE FROM sessions WHERE expires<=?", (time.time(),))
+                c.execute("DELETE FROM invites WHERE expires<=?", (time.time(),))
+                active = {r[0] for r in c.execute("SELECT hash FROM sessions")}
+            for k in list(locks):
+                if k not in active and not locks[k].locked():
+                    states.pop(k, None)
+                    locks.pop(k, None)
+            await asyncio.sleep(300)
+
     async with mcp.session_manager.run():
-        yield
+        task = asyncio.create_task(cleanup())
+        try:
+            yield
+        finally:
+            task.cancel()
 
 
 app = FastAPI(lifespan=lifespan)
@@ -107,6 +128,7 @@ def profile():
 def update(p: Profile, request: Request):
     states.pop(digest(request.state.token), None)
     with db() as c:
+        c.execute("DELETE FROM invites WHERE owner=?", (uid.get(),))
         c.execute(
             "UPDATE users SET profile=?,cart='{}',ticket=NULL,revision=revision+1 WHERE id=?",
             (p.model_dump_json(), uid.get()),
@@ -167,7 +189,7 @@ async def chat(msg: Message, request: Request):
                                 return r.structuredContent
 
                             try:
-                                reply = await respond(msg.text, call, state)
+                                reply = await respond(msg.text, call, state, queue.put)
                             except ValueError as e:
                                 reply = str(e)
                 for word in reply.split(" "):
@@ -195,10 +217,21 @@ async def chat(msg: Message, request: Request):
 
 
 @app.get("/api/events")
-async def events():
+async def events(request: Request):
     async def stream():
         last = None
+        revision = None
         while True:
+            with db() as c:
+                if not c.execute(
+                    "SELECT 1 FROM sessions WHERE hash=? AND expires>?",
+                    (digest(request.state.token), time.time()),
+                ).fetchone():
+                    return
+                current = account(c)[0]["revision"]
+            if revision != current:
+                revision = current
+                yield "data: " + json.dumps({"revision": current}) + "\n\n"
             try:
                 o = track_order()
                 if (o.order_id, o.status) != last:
@@ -212,6 +245,60 @@ async def events():
     return StreamingResponse(stream(), media_type="text/event-stream")
 
 
+app.include_router(router)
+app.mount("/assets", StaticFiles(directory="assets"), name="assets")
+
+
+@app.get("/healthz")
+def health():
+    with db() as c:
+        c.execute("SELECT 1")
+    return {"status": "ok", "model_configured": bool(os.getenv("LLM_API_KEY"))}
+
+
+@app.get("/api/report")
+def report():
+    return json.loads(Path("results.json").read_text())["summary"]
+
+
+@app.get("/api/history")
+def history():
+    with db() as c:
+        ids = c.execute(
+            "SELECT id FROM orders WHERE user=? ORDER BY created DESC LIMIT 8",
+            (uid.get(),),
+        ).fetchall()
+    return [track_order(row["id"]) for row in ids]
+
+
+windows = defaultdict(deque)
+
+
+def limited(scope):
+    path = scope["path"]
+    if path not in (
+        "/api/login",
+        "/api/signup",
+        "/api/eval/token",
+        "/api/chat",
+        "/api/group",
+    ):
+        return False
+    key = ((scope.get("client") or ["unknown"])[0], path)
+    now = time.monotonic()
+    if len(windows) > 4096:
+        for old in list(windows):
+            if not windows[old] or windows[old][-1] < now - 60:
+                del windows[old]
+    q = windows[key]
+    while q and q[0] < now - 60:
+        q.popleft()
+    if len(q) >= (12 if path in ("/api/login", "/api/signup") else 120):
+        return True
+    q.append(now)
+    return False
+
+
 app.mount("/", remote)
 
 
@@ -220,13 +307,23 @@ class Auth:
         self.inner = inner
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["path"] in (
-            "/",
-            "/api/signup",
-            "/api/login",
-            "/api/eval/token",
-            "/docs",
-            "/openapi.json",
+        if scope["type"] == "http" and limited(scope):
+            return await JSONResponse(
+                {"detail": "Slow down and try again in a minute."}, 429
+            )(scope, receive, send)
+        if (
+            scope["type"] != "http"
+            or scope["path"].startswith("/assets/")
+            or scope["path"]
+            in (
+                "/healthz",
+                "/",
+                "/api/signup",
+                "/api/login",
+                "/api/eval/token",
+                "/docs",
+                "/openapi.json",
+            )
         ):
             return await self.inner(scope, receive, send)
         auth = Request(scope).headers.get("authorization", "")

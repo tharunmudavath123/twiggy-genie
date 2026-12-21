@@ -1,0 +1,41 @@
+# System design
+
+The web UI, commerce service and MCP server share one FastAPI process. The interface is HTTP even when both ends run in process. This keeps the typed tool contract testable through the official Python SDK.
+
+```mermaid
+flowchart TD
+    Web[Browser] --> Chat[Chat and intent planner]
+    Chat --> Client[SDK client via ASGI]
+    Client --> MCP[Streamable HTTP /mcp]
+    External[External assistant] --> MCP
+    Web --> API[Commerce and group routes]
+    MCP --> Commerce[Validated commerce operations]
+    API --> Commerce
+    Commerce --> Data[(SQLite and verified JSON)]
+    Data --> Events[Order and cart events]
+    Events --> Web
+```
+
+## Decision boundaries
+
+- **Search.** The optional model can only produce a find_food intent. Strict field validation rejects invented actions. Local parsing handles common English and Hinglish requests, explicit limits, quantities and edits. A missing target or vague request leads to one question. A precise match changes the cart and returns a preview. Only an affirmative turn with a pending preview can call place_order in chat.
+- **Data.** The loader drops restaurant descriptions before search or prompting. Names and other returned fields are rendered as text. The provider receives the current food request, without tokens, receipts, raw menus or profiles. Model output cannot alter a profile or approve an order.
+- **Eligibility.** Veg requires veg_type veg. Jain adds jain_friendly. Eggetarian excludes nonveg. Nonveg allows all types. Known allergen aliases are normalized. Unknown profile allergens fail validation. Allergen checks rely on the dataset, which cannot establish kitchen cross-contact safety.
+- **Ranking.** Only open restaurants in the profile city qualify. Filter by cuisine, restaurant rating, dietary flags, spice, allergens, price and ETA. Sort by dish rating, ETA then price. The agent divides remaining budget by quantity before ranking. Travel minutes equal the ceiling of three times approximate straight-line kilometres. Coordinates default to the city catalogue centroid. The ETA is the slowest selected dish’s preparation plus travel. One restaurant per cart, no fees.
+- **Memory.** Profile, cart, latest orders and token hashes persist in SQLite. Chat preferences and pending approvals are per token in memory. The browser stores its bearer in session storage. Restarting the worker requires a fresh chat preview. Reordering revalidates the last non-cancelled single-item order when it is the most recent order.
+
+## Why checkout lives in code
+
+An assistant can misunderstand a request or read malicious text. A server-side transaction checks the caller, current cart, expiry and approval stage independently of generated text. The server stores only the ticket digest. Cart changes clear the ticket and increment the revision. Profile changes also clear the cart. A new preview replaces any older ticket. Large totals need a second ticket derived from the first. Placement checks the current catalogue again, records a receipt, clears the cart and revokes sharing in a single SQLite write transaction. Concurrent submissions serialize. Only one can consume the ticket.
+
+A bearer client can fabricate an assertion of human approval. The server enforces the sequence, and the first-party chat restricts affirmative turns. A higher-assurance real payment flow would require user authorization on a separate trusted surface.
+
+## Sharing, storage and tracking
+
+The host chooses the restaurant by adding the first item. A short-lived random capability travels in the URL fragment and is sent in the body of a group request. The server stores the digest. Guests see compatible items and can add one unit at a time. The server checks both profiles, host budget and restaurant. Only the host can check out. Each addition invalidates approvals. Revocation, a replacement link, clearing, changing profile, swapping and placement terminate prior access.
+
+The simulator derives status from the receipt timestamp in 12-second steps. Cancellation is allowed until preparation. An authenticated SSE stream polls every two seconds for changes to order status and cart revision. The UI fetches the latest cart on changes. Chat streams tool names followed by a progressively delivered response over NDJSON. Token IDs and confirmation IDs are excluded from the visible trace.
+
+## Operational boundaries
+
+One process coordinates per-session locks, rate limits and conversational context. BEGIN IMMEDIATE serializes writes, including concurrent checkout. This design targets a small demonstration. For multiple replicas move state to a transactional shared store, coordinate session locks, and publish events to a shared queue. The public test-token endpoint is an intentional challenge requirement. Use isolated demo data and enforce quotas at the edge.

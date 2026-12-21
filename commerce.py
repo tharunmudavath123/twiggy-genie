@@ -117,6 +117,7 @@ with db() as c:
  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,password TEXT,profile TEXT,cart TEXT DEFAULT '{}',ticket TEXT,expires REAL,stage INTEGER DEFAULT 0,revision INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,user INTEGER,expires REAL);
  CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,user INTEGER,receipt TEXT,created REAL,cancelled INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS invites(owner INTEGER PRIMARY KEY, hash TEXT UNIQUE, restaurant TEXT, expires REAL);
  CREATE INDEX IF NOT EXISTS recent ON orders(user,created);
  """)
 
@@ -177,6 +178,7 @@ class Line(Dish):
 
 
 class Cart(BaseModel):
+    budget: int = 500
     items: list[Line]
     total: int
     eta_minutes: int
@@ -195,6 +197,8 @@ class Order(BaseModel):
 
 
 hosts = os.getenv("MCP_HOSTS", "localhost:*,127.0.0.1:*,testserver").split(",")
+if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
+    hosts.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 mcp = FastMCP(
     "Twiggy",
     stateless_http=True,
@@ -300,6 +304,7 @@ def quote(cart, p, rev):
             f"₹{total} exceeds your ₹{p.budget} budget. Reduce the quantity or change your profile."
         )
     return Cart(
+        budget=p.budget,
         items=items,
         total=total,
         revision=rev,
@@ -346,6 +351,8 @@ def add_to_cart(
             "UPDATE users SET cart=?,revision=revision+1,ticket=NULL,stage=0 WHERE id=?",
             (json.dumps(cart), uid.get()),
         )
+        if not cart or mode == "replace":
+            c.execute("DELETE FROM invites WHERE owner=?", (uid.get(),))
         return result
 
 
@@ -408,6 +415,7 @@ def place_order(confirmation_id: str) -> Order:
             "UPDATE users SET cart='{}',ticket=NULL,stage=0,revision=revision+1 WHERE id=?",
             (uid.get(),),
         )
+        c.execute("DELETE FROM invites WHERE owner=?", (uid.get(),))
         return receipt
 
 

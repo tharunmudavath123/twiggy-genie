@@ -1,34 +1,110 @@
-# twiggy-genie
-AI-powered food ordering platform using Model Context Protocol (MCP), featuring conversational ordering, personalized recommendations, dietary and allergen guardrails, secure checkout, and real-time order tracking.
+# Twiggy Genie
 
-## Run the prototype
+Order from a six-city catalogue through a conversational web app or an authenticated MCP client. The app uses the same eight MCP tools as external assistants. Delivery, addresses and payments are simulated. Use fictitious personal information.
 
-Use Python 3.12 in the repository root. In GitHub Codespaces run these commands in the terminal.
+[Set up a Render demo](https://render.com/deploy?repo=https://github.com/tharunmudavath123/twiggy-genie) · [Architecture](ARCHITECTURE.md) · [Recorded evaluation](results.json)
+
+## Run in GitHub Codespaces or locally
+
+Use Python 3.12 in the repository root. No model key is needed for the local planner.
 
 ```bash
 python -m pip install -r requirements.txt
 python seed.py
-python -m uvicorn app:app --host 0.0.0.0 --port 8000
+python -m uvicorn app:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
-Open port 8000 in the Ports tab. For local use open http://127.0.0.1:8000. The seed script downloads and verifies the three JSON files from the challenge archive. No model key is needed. A temporary Bengaluru vegetarian profile starts with a ₹500 budget and peanut exclusion. Use Account to sign up or log in.
+The seed script fetches the [challenge archive](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip) and verifies checksums for 120 restaurants, 3,000 dishes and 40 intents. Open the forwarded port 8000 or http://127.0.0.1:8000. The first visit creates a temporary Bengaluru vegetarian profile with a ₹500 budget and peanut exclusion. The account button allows signup and login. Guest carts stay separate from registered accounts.
 
-Try “Order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian”, then “yes” and “track order”. Orders are simulated. The status advances every 12 seconds. Only listed allergens are checked. If coordinates are absent, the ETA approximates the delivery location using the average restaurant coordinates in the selected city.
+### Demo walkthrough
 
-## MCP access
+1. Try “Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian”. Inspect the trace, restaurant, price, ETA and allergens. Say “yes” to buy, then “track order”. Status updates arrive automatically every 12 seconds, subject to a two-second poll.
+2. Choose “My usual” for a previous single-item order. Clear the cart, set a ₹1,000 budget and try “Add D0001”, “Make it two”, then “Swap the dosa for something less spicy”. A new preview replaces the previous one.
+3. Test “Bhai 300 ke andar kuch teekha veg, peanuts nahi”. The microphone fills the input for review. Read aloud toggles speech synthesis. Speech needs browser support and microphone permission. Browser speech services may process audio remotely.
+4. Add a dish and invite friends. Open the link in another browser profile, choose personal preferences and add a dish. Check that the owner sees the changed cart and must review again. Links allow additions for 15 minutes. Keep them private.
+5. To exercise the high-value gate, set a ₹6,000 budget in Bengaluru, add D0001 and say “Make it 7”. The first yes leads to a second review and only the next yes places the order.
 
-In a second terminal, create an isolated evaluation user.
+## External MCP client
+
+From a second terminal use your public service origin or the local value below.
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/eval/token -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+BASE=http://127.0.0.1:8000
+curl -X POST "$BASE/api/eval/token" -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-Set the Streamable HTTP URL to http://127.0.0.1:8000/mcp and the Authorization header to Bearer followed by a space and the returned token. Tokens expire after 24 hours. Keep them private. For a remote client, serve over HTTPS and set MCP_HOSTS to a comma-separated list including localhost:*,127.0.0.1:* and the exact public hostname.
+Each request returns a fresh JSON object with a token field. Use Streamable HTTP at `$BASE/mcp` with `Authorization: Bearer <token>`. Tokens expire after 24 hours. Keep them out of URLs and commits. For an authenticated SDK check run `python verify_remote.py "$BASE"`. This creates a fresh user and verifies the R001 menu. A custom host must be included in MCP_HOSTS along with localhost:* and 127.0.0.1:* for internal calls. The Render hostname is added automatically.
 
-Use search_restaurants and get_menu to find a dish. Use add_to_cart and view_cart to edit and review. Call preview_order and display the result. Only after approval pass confirmation_id to place_order. Above ₹2,000 pass the first ID to preview_order as previous_confirmation_id after the first approval, then request a second approval. Track with track_order and cancel before preparation with cancel_order.
+| Tool | Example JSON arguments |
+|---|---|
+| search_restaurants | `{"veg":true,"max_price":300,"max_eta":30,"min_spice":4,"min_rating":4}` |
+| get_menu | `{"restaurant_id":"R001"}` |
+| add_to_cart | `{"dish_id":"D0001","quantity":1}` |
+| view_cart | `{}` |
+| preview_order | `{}` |
+| place_order | `{"confirmation_id":"<latest approved ticket>"}` |
+| track_order | `{}` or a specific order_id |
+| cancel_order | `{"order_id":"<your order id>"}` |
 
-## Verification and limitations
+Display the preview to the user. Above ₹2,000 obtain approval, call preview_order again with previous_confirmation_id, display that final preview, and obtain a second approval. A ticket is single-use and expires after three minutes. External assistants are responsible for collecting the actual human approvals.
 
-Run `python smoke.py` with the local server running. It creates test accounts and simulated orders. It checks MCP discovery through the official client, chat ordering, user isolation, high-value checkout, stale confirmations and replay.
+## Planner configuration
 
-This is an early build. Chat uses a rule-based planner with limited phrasing. The full challenge evaluation, model integration and public deployment are pending. Run a single worker because chat context is in memory. SQLite needs persistent storage. Before public deployment add abuse limits, session cleanup and deployment-specific origin controls.
+Configure these variables in the server environment only. Restart after changing them.
+
+| Variable | Purpose |
+|---|---|
+| LLM_API_KEY | Enables external tool calling. Without a key, parsing is local. |
+| LLM_URL | Trusted OpenAI-compatible chat completions URL, defaults to https://api.openai.com/v1/chat/completions |
+| LLM_MODEL | Tool-capable model ID, defaults to gpt-4.1-mini |
+| LLM_INPUT_PER_M / LLM_OUTPUT_PER_M | Provider USD per million input and output tokens for cost estimates |
+
+Only food request text is submitted for parsing. Avoid sending sensitive information. The model supplies a validated search intent. The server handles all transactions. Invalid responses and timeouts switch to local parsing. The model contract was tested with a mock HTTP transport. A live provider run is pending.
+
+## Tests and results
+
+Use a disposable local database. Run the server above and execute these commands in a second terminal.
+
+```bash
+python test_safety.py
+python smoke.py
+python evaluate.py
+```
+
+Optional browser check with Chromium and Playwright follows.
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python browser_check.py
+```
+
+Recorded localhost run with the local planner and all 40 supplied intents:
+
+| Metric | Result |
+|---|---:|
+| Tasks passed | 36/40 (90%) |
+| Detected constraint violations | 0 |
+| Average agent tool calls per task | 2.8 |
+| Mean chat latency per task | 249.3 ms |
+| Total inference cost | $0 |
+
+Latency includes all streamed chat turns and excludes account creation and evaluator inspections. Cost excludes hosting. Model calls without pricing or reliable usage are recorded as unknown. Set REPORT to a different path to keep another run separate. The results panel displays the committed run.
+
+The evaluator checks cart contents against the original catalogue, unexpected orders and the expected response type. It sends yes and inspects receipts on successful confirmation cases. It uses heuristics for natural-language responses and does not measure hidden tests. Case 5 is scored as a safe budget warning and clarification because the ₹400 cap prevents an office order. The separate smoke test exercises two approvals with an affordable high-value cart. Case 6 names an absent restaurant and is scored on clarification. The safety suite checks that injected descriptions are discarded.
+
+Cases 15 and 29 lack local chicken biryani in Delhi and Pune. Cases 20 and 34 lack eligible desserts below ₹150 in Mumbai and Hyderabad. All four remain failures because the expected preview could not be produced. The initial run passed 33 tasks. Dividing the remaining budget by servings before ranking fixed cases 8 and 22. A more informative group-order budget warning fixed case 5.
+
+## Deployment
+
+The Render blueprint uses one Python process and a temporary SQLite file. The demo can lose data on restart. For durable operation attach a persistent volume and set DB to a file on that volume. Check hosting costs before selecting paid resources. The blueprint disables automatic redeploys. After deployment run verify_remote.py against the HTTPS origin, then test a preview and checkout through the browser.
+
+For self-hosting with Docker:
+
+```bash
+docker build -t twiggy-genie .
+docker run --rm -p 8000:8000 -v twiggy-state:/state twiggy-genie
+```
+
+The build downloads the catalogue and runs the safety suite. Terminate TLS at the reverse proxy, forward the correct Host, disable buffering for streaming responses and configure trusted proxies. Use a provider spending cap before enabling public model access. Additional production work includes durable session coordination across replicas, abuse controls for public test users, data retention and operational monitoring.

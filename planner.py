@@ -1,0 +1,84 @@
+"""Optional model extracts parameters. No credentials, receipts or catalogue prose enter the prompt."""
+
+import os
+from typing import Literal
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Intent(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    query: str = Field("", max_length=70)
+    cuisine: Literal[
+        "",
+        "North Indian",
+        "South Indian",
+        "Biryani",
+        "Seafood",
+        "Healthy",
+        "Chinese",
+        "Street Food",
+        "Desserts",
+    ] = ""
+    servings: int = Field(1, ge=1, le=99)
+    cap: int | None = Field(None, ge=1, le=100000)
+    minutes: int | None = Field(None, ge=1, le=300)
+    spice: Literal["any", "mild", "hot"] = "any"
+    diet: Literal["any", "veg", "jain", "eggetarian"] = "any"
+    exclude: list[
+        Literal["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"]
+    ] = []
+    clarify: bool = False
+
+
+async def extract(text, emit):
+    key = os.getenv("LLM_API_KEY")
+    if not key:
+        return Intent()
+    url = os.getenv("LLM_URL", "https://api.openai.com/v1/chat/completions")
+    model = os.getenv("LLM_MODEL", "gpt-4.1-mini")
+    spec = {
+        "name": "find_food",
+        "description": "Extract only explicit food preferences from the latest request. Translate to English. Omit unspecified fields.",
+        "parameters": Intent.model_json_schema(),
+    }
+    payload = {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": "Parse food requests including Hindi and Hinglish. query is a short English dish name only, never a restaurant or adjective. A cuisine alone is sufficient. For vague or non-food input set clarify. Exclude allergens only when the user wants to avoid them. No actions.",
+            },
+            {"role": "user", "content": text},
+        ],
+        "tools": [{"type": "function", "function": spec}],
+        "tool_choice": {"type": "function", "function": {"name": "find_food"}},
+    }
+    try:
+        async with httpx.AsyncClient(timeout=9) as c:
+            r = await c.post(
+                url, json=payload, headers={"Authorization": "Bearer " + key}
+            )
+            data = r.raise_for_status().json()
+        fn = data["choices"][0]["message"]["tool_calls"][0]["function"]
+        if fn["name"] != "find_food":
+            raise ValueError()
+        plan = Intent.model_validate_json(fn["arguments"])
+        usage = data.get("usage") or {}
+        price = None
+        if (
+            "LLM_INPUT_PER_M" in os.environ
+            and "LLM_OUTPUT_PER_M" in os.environ
+            and "prompt_tokens" in usage
+            and "completion_tokens" in usage
+        ):
+            price = (
+                usage["prompt_tokens"] * float(os.environ["LLM_INPUT_PER_M"])
+                + usage["completion_tokens"] * float(os.environ["LLM_OUTPUT_PER_M"])
+            ) / 1e6
+        await emit({"planner": "model", "usd": price})
+        return plan
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):
+        await emit({"planner": "fallback", "usd": None})
+        return Intent()

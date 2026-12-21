@@ -1,0 +1,7 @@
+*
+!*.py
+!index.html
+!assets/
+!assets/**
+!requirements.txt
+!results.json

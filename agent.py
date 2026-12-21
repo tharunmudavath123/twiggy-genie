@@ -2,7 +2,8 @@
 
 import re
 
-from commerce import D, R, normalize
+from commerce import D, R, normalize, safe
+from planner import extract
 
 
 def number(text):
@@ -18,13 +19,33 @@ def summary(cart):
     )
 
 
-async def respond(message, call, state):
+async def respond(message, call, state, emit):
     t = message.lower().strip().strip("!.? ")
+    t = (
+        t.replace("bina moongfali", "no peanuts")
+        .replace("peanuts nahi", "no peanuts")
+        .replace("moongfali nahi", "no peanuts")
+        .replace("kam spicy", "mild")
+        .replace("shakahari", "vegetarian")
+    )
+    t = re.sub(r"(?:₹\s*)?(\d+)\s*(?:rupaye |rs )?ke (?:andar|neeche)", r"under \1", t)
     pending = state.pop("ticket", None)
 
     async def preview(cart, previous=""):
         if not cart["items"]:
             return "Your cart is empty."
+        active = state.get("filters", {})
+        if cart["total"] > state.get("cap", 100000) or any(
+            not safe(
+                x, active.get("diet", "nonveg"), active.get("exclude_allergens", [])
+            )
+            or (active.get("veg") and x["veg_type"] != "veg")
+            or x["eta_minutes"] > active.get("max_eta", 100000)
+            for x in cart["items"]
+        ):
+            return (
+                "Your cart conflicts with the latest request. Clear it and start again?"
+            )
         q = await call(
             "preview_order",
             revision=cart["revision"],
@@ -63,6 +84,32 @@ async def respond(message, call, state):
     if t in ("clear", "clear cart", "empty cart"):
         state.clear()
         return await edit(mode="clear", dish_id="")
+    quantity_edit = re.fullmatch(r"set (d[0-9]{4}) (\d{1,2})", t)
+    if quantity_edit:
+        key = quantity_edit[1].upper()
+        x = next((x for x in lines if x["id"] == key), None)
+        if x is None:
+            return "Which cart item should I update?"
+        units = int(quantity_edit[2])
+        if cart["total"] + (units - x["quantity"]) * x["price"] > state.get(
+            "cap", 100000
+        ):
+            return "That exceeds your requested budget. Choose fewer servings?"
+        return await edit(dish_id=key, mode="set", quantity=units)
+    selected = re.fullmatch(r"add (d[0-9]{4})", t)
+    if selected and selected[1].upper() in D:
+        item = D[selected[1].upper()]
+        active = state.get("filters", {})
+        if (
+            item["price"] + cart["total"] > state.get("cap", 100000)
+            or not safe(
+                item, active.get("diet", "nonveg"), active.get("exclude_allergens", [])
+            )
+            or active.get("veg")
+            and item["veg_type"] != "veg"
+        ):
+            return "That conflicts with your latest request. Clear the cart to start again."
+        return await edit(dish_id=item["id"])
     if "usual" in t or "reorder" in t:
         o = await call("track_order")
         if lines or len(o["cart"]["items"]) != 1 or o["status"] == "CANCELLED":
@@ -125,7 +172,22 @@ async def respond(message, call, state):
         old = targets[0]
         n = old["quantity"]
         t = re.split(" for | with ", t)[-1]
+    plan = await extract(t, emit)
+    if not qty and not old:
+        n = plan.servings
     filters = dict(state.get("filters", {}))
+    if plan.minutes:
+        filters["max_eta"] = plan.minutes
+    if plan.diet != "any" and "diet" not in filters:
+        filters["diet"] = plan.diet
+    if plan.exclude:
+        filters["exclude_allergens"] = normalize(
+            filters.get("exclude_allergens", []) + plan.exclude
+        )
+    if plan.spice == "hot":
+        filters.update(min_spice=4, max_spice=5)
+    elif plan.spice == "mild":
+        filters.update(min_spice=1, max_spice=2)
     if "less spicy" in t:
         filters.update(min_spice=1, max_spice=old["spice_level"] - 1 if old else 2)
     elif re.search(r"not spicy|mild|kam teekha", t):
@@ -161,7 +223,9 @@ async def respond(message, call, state):
     )
     if price:
         state["cap"] = int(price[2]) - int(price[1] in ("under", "below"))
-    cap = state.get("cap", 100000)
+    elif plan.cap:
+        state["cap"] = min(state.get("cap", 100000), plan.cap)
+    cap = min(cart["budget"], state.get("cap", 100000))
     state["filters"] = filters
     cuisine = next(
         (
@@ -211,6 +275,11 @@ async def respond(message, call, state):
             ),
             "",
         )
+    if not query and not cuisine and not rest and not swap:
+        if plan.clarify:
+            return "What dish or cuisine sounds good to you?"
+        query = plan.query.lower()
+        cuisine = plan.cuisine
     if not (
         rest
         or cuisine
@@ -234,6 +303,8 @@ async def respond(message, call, state):
         **filters,
     )
     if not result["dishes"]:
+        if n > 1:
+            return f"No local match for {n} servings within your ₹{cap} budget. Orders above ₹2,000 require two approvals. Would you like fewer servings or another dish?"
         return "No matching dish fits your city, food restrictions and limits. Would you like another dish?"
     x = result["dishes"][0]
     return await edit(
