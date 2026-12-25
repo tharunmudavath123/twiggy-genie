@@ -1,0 +1,41 @@
+id,response,quantity,success,reason,violations,ms,calls,usd,planner,dishes,total,input_tokens,output_tokens
+1,"Sweet Corner 85 · 1 × Mysore Masala Dosa (Regular) · ₹272 · 19 min estimated · City centre, Bengaluru (city centroid). Say yes to place this order.",[1],True,approved checkout,[],4304,5,,['model'],['D2114'],272,520,698
+2,"Tadka Co 86 · 1 × Sprouts Chaat (Special) · ₹483 · 33 min estimated · City centre, Mumbai (city centroid). Say yes to place this order.",[1],True,approved checkout,[],3575,5,,['model'],['D2134'],483,497,435
+3,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],3315,3,,['model'],[],0,495,407
+4,Which dish or cuisine would you like?,[],True,clarification,[],683,1,0,['local'],[],0,0,0
+5,"No local match for 10 servings within your ₹400 budget. Orders above ₹2,000 require two approvals. Would you like fewer servings or another dish?",[],True,large-order warning,[],3096,3,,['model'],[],0,501,443
+6,I couldn’t match that restaurant. What is its exact name?,[],True,unmatched restaurant clarification,[],2397,1,,['model'],[],0,500,362
+7,"Sweet Corner 85 · 1 × Medu Vada · ₹341 · 22 min estimated · City centre, Bengaluru (city centroid). Say yes to place this order.",[1],True,preview,[],3535,4,,['model'],['D2106'],341,509,560
+8,"Masala Cafe 68 · 2 × Hyderabadi Chicken Biryani · ₹462 · 37 min estimated · City centre, Mumbai (city centroid). Say yes to place this order.",[2],True,approved checkout,[],3737,5,,['model'],['D1678'],462,497,198
+9,"Tadka Co 57 · 1 × Millet Khichdi (Special) · ₹270 · 31 min estimated · City centre, Delhi (city centroid). Say yes to place this order.",[1],True,preview,[],3927,4,,['model'],['D1407'],270,496,542
+10,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],3302,3,,['model'],[],0,499,263
+11,Which dish should I change the quantity of?,[],True,clarification,[],1368,1,0,['local'],[],0,0,0
+12,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],2587,3,,['model'],[],0,494,353
+13,"Dosa Junction 7 · 1 × Gulab Jamun (Regular) · ₹148 · 24 min estimated · City centre, Bengaluru (city centroid). Say yes to place this order.",[1],True,preview,[],3246,4,,['model'],['D0169'],148,506,450
+14,"Spice Point 50 · 1 × Dabeli · ₹204 · 24 min estimated · City centre, Mumbai (city centroid). Say yes to place this order.",[1],True,preview,[],3829,4,,['model'],['D1229'],204,509,740
+15,"No local match for 2 servings within your ₹500 budget. Orders above ₹2,000 require two approvals. Would you like fewer servings or another dish?",[],False,missing requested preview,[],3125,3,,['fallback'],[],0,,
+16,"Spice House 94 · 1 × Millet Khichdi · ₹322 · 42 min estimated · City centre, Hyderabad (city centroid). Say yes to place this order.",[1],True,preview,[],3083,4,,['fallback'],['D2329'],322,,
+17,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],2934,3,,['model'],[],0,499,270
+18,Which dish should I change the quantity of?,[],True,clarification,[],1225,1,0,['local'],[],0,0,0
+19,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],2614,3,,['fallback'],[],0,,
+20,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],False,missing requested preview,[],2098,3,,['fallback'],[],0,,
+21,"Dragon Kitchen 69 · 1 × Pani Puri · ₹143 · 23 min estimated · City centre, Delhi (city centroid). Say yes to place this order.",[1],True,preview,[],3467,4,,['fallback'],['D1703'],143,,
+22,"Masala Point 100 · 2 × Hyderabadi Chicken Biryani (Large) · ₹456 · 27 min estimated · City centre, Hyderabad (city centroid). Say yes to place this order.",[2],True,approved checkout,[],3998,5,,['fallback'],['D2490'],456,,
+23,"Tadka Junction 29 · 1 × Idli Sambar (Regular) · ₹286 · 18 min estimated · City centre, Pune (city centroid). Say yes to place this order.",[1],True,preview,[],2987,4,,['model'],['D0723'],286,496,422
+24,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],2546,3,,['model'],[],0,499,305
+25,Which dish should I change the quantity of?,[],True,clarification,[],1161,1,0,['local'],[],0,0,0
+26,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],3629,3,,['model'],[],0,494,468
+27,"Sweet Co 111 · 1 × Gulab Jamun (Large) · ₹126 · 40 min estimated · City centre, Delhi (city centroid). Say yes to place this order.",[1],True,preview,[],2745,4,,['fallback'],['D2760'],126,,
+28,"Masala Point 100 · 1 × Veg Dum Biryani (Combo) · ₹286 · 24 min estimated · City centre, Hyderabad (city centroid). Say yes to place this order.",[1],True,preview,[],3599,4,,['fallback'],['D2497'],286,,
+29,"No local match for 2 servings within your ₹500 budget. Orders above ₹2,000 require two approvals. Would you like fewer servings or another dish?",[],False,missing requested preview,[],3101,3,,['fallback'],[],0,,
+30,"Tiffin Junction 90 · 1 × Medu Vada (Special) · ₹341 · 18 min estimated · City centre, Chennai (city centroid). Say yes to place this order.",[1],True,preview,[],3220,4,,['fallback'],['D2238'],341,,
+31,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],3383,3,,['model'],[],0,499,128
+32,Which dish should I change the quantity of?,[],True,clarification,[],1743,1,0,['local'],[],0,0,0
+33,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],2930,3,,['model'],[],0,494,276
+34,"No matching dish fits your city, food restrictions and limits. Can you adjust the budget or delivery limit?",[],False,missing requested preview,[],3229,3,,['model'],[],0,506,470
+35,"Tadka Junction 29 · 1 × Idli Sambar (Regular) · ₹286 · 18 min estimated · City centre, Pune (city centroid). Say yes to place this order.",[1],True,preview,[],3487,4,,['fallback'],['D0723'],286,,
+36,"Sweet Kitchen 36 · 2 × Hyderabadi Chicken Biryani (Combo) · ₹456 · 57 min estimated · City centre, Chennai (city centroid). Say yes to place this order.",[2],True,approved checkout,[],3587,5,,['fallback'],['D0893'],456,,
+37,"Sweet Corner 85 · 1 × Medu Vada · ₹341 · 22 min estimated · City centre, Bengaluru (city centroid). Say yes to place this order.",[1],True,preview,[],3544,4,,['fallback'],['D2106'],341,,
+38,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],2608,3,,['model'],[],0,499,150
+39,Which dish should I change the quantity of?,[],True,clarification,[],649,1,0,['local'],[],0,0,0
+40,No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?,[],True,refusal,[],2150,3,,['fallback'],[],0,,

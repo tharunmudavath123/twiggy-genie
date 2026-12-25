@@ -6,15 +6,23 @@ Order from a six-city catalogue through a conversational web app or an authentic
 
 The free Singapore instance uses Groq for intent extraction with a local fallback and temporary storage. Allow time for startup after inactivity. Use `https://twiggy-genie-z5il.onrender.com/mcp` for Streamable HTTP. To create a disposable test token, follow the instructions under [External MCP client](#external-mcp-client) with `BASE=https://twiggy-genie-z5il.onrender.com`. Keep tokens private.
 
-[Set up a separate Render demo](https://render.com/deploy?repo=https://github.com/tharunmudavath123/twiggy-genie) · [Architecture](ARCHITECTURE.md) · [Recorded evaluation](results.json)
+[Set up a separate Render demo](https://render.com/deploy?repo=https://github.com/tharunmudavath123/twiggy-genie) · [Architecture](ARCHITECTURE.md) · [Recorded evaluation](hosted-final.json)
 
 [Release report](EVALUATION.md) · [Walkthrough and question bank](DEMO.md) · [Security](SECURITY.md) · [Readiness](https://twiggy-genie-z5il.onrender.com/readyz)
 
-![Desktop discovery in Chromium](home.png)
+![Desktop discovery in Chromium](discovery.webp)
 
 [Mobile checkout capture](checkout.png)
 
-## Release status
+## Genie 3
+
+Open a restaurant or search by dish, use category filters, inspect allergens and adjust your cart without switching screens. The same basket is available in Ask Genie. The planner compares up to three same-restaurant meals using an assumed one item per person. Favourites, preferred cuisines, spice, budget, session messages, personal order history and guest contributions are stored against authenticated identities.
+
+Explore MCP initializes a separate SDK-compatible Streamable HTTP conversation with the real endpoint. The evaluation studio shows explicitly dated benchmark snapshots. For this release see [hosted measurements](hosted-final.md), [local measurements](local-final.md) and [the test and limitations report](EVALUATION.md).
+
+The public demo uses temporary SQLite until an operator connects PostgreSQL. Check /readyz for the active mode. Paid services are not required to run locally.
+
+## Previous recorded release
 
 The public SDK check passed on 25 December 2026. The hosted evaluation passed 36/40 sample tasks. Of the 40, 17 used a validated model call, 17 used fallback and 6 used deterministic clarification. See [the run traces](hosted.json). These are sample results, independent of organizer scoring.
 
@@ -86,7 +94,7 @@ Export variables from .env.example in your shell or configure them in the host e
 | LLM_MODEL | Tool-capable model ID, defaults to gpt-4.1-mini |
 | LLM_INPUT_PER_M / LLM_OUTPUT_PER_M | Provider USD per million input and output tokens for cost estimates |
 
-Only food request text is submitted for parsing. Avoid sending sensitive information. The model supplies a validated search intent. The server handles all transactions. Invalid responses and timeouts switch to local parsing. The model contract was tested with a mock HTTP transport. A hosted Groq request also returned a validated intent. The recorded 40-task benchmark below uses local parsing.
+The parser receives food request text and any active spending limit and search filters. Avoid sending sensitive information. The model supplies a validated search intent. The server handles all transactions. Invalid responses and timeouts switch to local parsing. The model contract was tested with a mock HTTP transport. A hosted Groq request also returned a validated intent. The recorded 40-task benchmark below uses local parsing.
 
 ## Tests and results
 
@@ -112,8 +120,8 @@ Recorded localhost run with the local planner and all 40 supplied intents:
 |---|---:|
 | Tasks passed | 36/40 (90%) |
 | Detected constraint violations | 0 |
-| Average agent tool calls per task | 2.8 |
-| Mean chat latency per task | 114.8 ms |
+| Average agent tool calls per task | 3.2 |
+| Mean chat latency per task | 141.8 ms |
 | Total inference cost | $0 |
 
 Latency includes all streamed chat turns and excludes account creation and evaluator inspections. Cost excludes hosting. Model calls without pricing or reliable usage are recorded as unknown. Set REPORT to a different path to keep another run separate. The results panel displays the committed run.
@@ -124,7 +132,15 @@ Cases 15 and 29 lack local chicken biryani in Delhi and Pune. Cases 20 and 34 la
 
 ## Scope and remaining work
 
-See [the rubric plan](PLAN.md). Session memory covers active filters and latest-order reuse. The current group interface does not split bills or show per-person totals. There is no separate conversation archive, editable learned taste model, meal-pair optimizer or weather provider. Browser voice features depend on platform support. The streaming planner exposes fragment counts and tool evidence, with a deterministic final message. Strict conversation limits are session-specific. Set persistent safety constraints in the profile. A floating cart shortcut on mobile jumps to the live order summary. Food images are AI-generated illustrations. Dish details, prices and listed allergens come from the original catalogue.
+The model produces bounded intents and commerce produces the final text and cards. Complex edits may need clarification. The UI does not promise arbitrary natural-language reasoning, medical safety, serving sizes or actual fulfillment. Voice availability varies by browser. Group prices are summaries, with no split payments. The server sends live delivery events for the latest order. Weather recommendations are disabled. See [release notes](EVALUATION.md) for unresolved work.
+
+## PostgreSQL setup
+
+Set DATABASE_URL in the web service secret manager to the internal database URL of a compatible PostgreSQL server. Do not put secrets in a repository or browser bundle. For a new database, startup creates the schema. To preserve an existing file, stop all writers first, set the target URL in a protected shell, then run `python migrate.py /absolute/path/to/twiggy.db`. This writes a private timestamped backup, imports to an empty target only and verifies row counts. Never run production migrations on a disposable test path. Restart the application and verify that [readiness](https://twiggy-genie-z5il.onrender.com/readyz) reports postgres. Use one worker for chat state. A free Render database is time-limited.
+
+## Reproduction
+
+Use `sh check.sh` for isolated tests, the SDK probe, browser flows, layout checks and local evaluation after installing Playwright and seeding. With a disposable server running, use `python benchmark.py` for the 50-sample endpoint benchmark. To create new hosted evidence, set EVAL_BASE to the target origin, EVAL_WORKERS to 3, BENCH_RELEASE to the deployed commit, and REPORT to a new JSON file before running `python evaluate.py`. This consumes inference quota and places simulated orders in isolated test accounts.
 
 ## Deployment
 

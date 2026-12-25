@@ -33,3 +33,23 @@ python verify_remote.py https://twiggy-genie-z5il.onrender.com
 | How does tracking recover? | advance records unique states from receipt time, tick catches up and SSE reports the latest order. Database loss on ephemeral hosting cannot be recovered. |
 | What limits scale? | One writer and in-memory chat state. Move transactions to PostgreSQL with row locks, share conversation state and publish order events across replicas. |
 | What counts as passing? | evaluate.run creates a fresh user, sends chat, checks catalogue facts and authenticated cart, and checks receipts after required yes turns. Clarifications and refusals use explicit heuristics. |
+
+## Genie 3 demonstration additions
+
+1. **Discover without chat.** Select a circular category, open a restaurant and narrow by price or spice. Add an eligible dish. The menu stays open. Change the quantity and inspect the cart total. Attempt a second restaurant and decline replacement. Confirm that the first basket survives.
+2. **Compare safely.** Ask “Don't order yet, just show me the options.” Inspect the cards and cart before adding. Ask “Which one has the highest rating?” The agent uses stored candidate data. Expand the trace to see the validated model call or fallback status. Simple cart operations can use local rules directly.
+3. **Run the optimizer.** Use Plan a meal for two at ₹500 in Bengaluru. Compare value, ETA and rating. One dish unit is assumed per person. Add a plan, then review. With an empty cart try Decide for me. Ask “Make it cheaper” and inspect the alternatives.
+4. **Personalize.** Use a heart on a dish, then the account button and Taste profile. Set spice and cuisines. Reload and inspect favourites. Reset to clear preferences and stop learning from older receipts.
+5. **Share.** Open Genie Party after adding an item. Use a second browser profile for the link. Contribute a compatible dish. Inspect participant totals and request a group plan from the host. Have the guest leave and check the host cart revision.
+6. **Inspect MCP.** Click Explore MCP and create an isolated user. Inspect schemas. Try Peanut and Missing approval. Run add_to_cart, view_cart, preview_order and explicitly approve place_order. Retry the same placement to show single use. Track then cancel before preparation. Start a new isolated session for expiry and wait past expires_at before explicitly attempting placement.
+7. **Explain evidence.** Evaluations separates historical runs from current activity. Open an intent to see tool calls and final observations. Use [the final hosted trace](hosted-final.json) and [the rules trace](local-final.json) for the updated release. Do not claim every turn used the model.
+8. **Show another language.** Type “Bhai ₹300 ke andar spicy veg food dikhao.” Try “Anna 300 lopala spicy veg food kavali.” For speech, select the language inside Ask Genie, review the transcript, then send. Speech engines and Telugu recognition depend on the device.
+
+### Additional walkthrough questions
+
+| Question | Answer |
+|---|---|
+| How do you limit model costs? | Deterministic edits skip inference. One typed call parses complex discovery, and at most eight MCP calls run per turn. The catalogue stays on the server. No dollar savings can be inferred without pricing. |
+| What did profiling change? | Indexed menus and cached Haversine math reduced measured in-process search time. Extra recovery calls and saved transcripts add work to chat. See EVALUATION.md. |
+| What happens after a restart? | Durable storage retains sessions, carts and events. Simulated delivery catches up from the receipt clock. Chat context requires a fresh preview. Check readyz for the actual host storage mode. |
+| Why keep four failures? | The requested products or prices are unavailable. Alternatives do not satisfy the original scoring predicates. Three cases have alternate dishes. Hyderabad has no eligible option within the strict limit. |

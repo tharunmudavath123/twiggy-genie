@@ -91,3 +91,30 @@ erDiagram
 ```
 
 Users hold profile and cart JSON plus revision, binding and approval stage. Receipts snapshot item names and prices. Sessions, orders and invitations use owner predicates. Events reference orders by foreign key. Catalogue data stays in checksum-verified JSON with ID dictionaries. The event table and nullable binding column migrate automatically on startup. Back up an existing database before upgrading. Old tickets require a new preview.
+
+## Genie 3 update
+
+```mermaid
+flowchart TD
+    Discovery --> Select[Revision-checked selection]
+    Party --> Shared[Contribution transaction]
+    Planner[Bounded meal planner] --> Select
+    Select --> Cart[add_to_cart]
+    Agent[Validated intent and chat state] --> MCP[Official SDK client]
+    MCP --> Cart
+    MCP --> Preview[Preview and placement]
+    Cart --> Policy[quote]
+    Preview --> Policy
+    Shared --> Policy
+    Policy --> Store[(SQLite or PostgreSQL)]
+```
+
+The earlier SQLite diagram describes local development. With DATABASE_URL, storage.db opens a bounded psycopg pool and uses a transaction-scoped PostgreSQL advisory lock for ordering equivalent to BEGIN IMMEDIATE. This serializes database work across users, a deliberate throughput trade-off for the demo. Replace this global lock with consistently ordered owner and invitation row locks before scaling. A configured database failure does not silently switch to a fresh local database.
+
+New tables hold explicit taste settings by owner and the last 15 chat exchanges by session digest. Logout disables access and the cleanup loop removes orphaned transcript rows. Taste reset advances a cutoff for learned ordering history. The separate order receipts remain. Chat approval state and active request filters remain in memory. A restarted worker needs a new chat preview.
+
+Discovery builds city-scoped summaries from restaurant-indexed dishes. Only distance math is memoized. Every write uses current dish prices and open flags. Manual shopping submits one prospective cart at its observed revision. A cross-restaurant replacement requires a browser confirmation. Manual edits do not generate approval tickets. A new chat preview includes a digest for detecting conflicting first-party tabs. Approval IDs never appear in the chat trace.
+
+The optimizer filters by city, open state, profile, exclusions, current session limits, requested cuisine, spice and time. For each restaurant it extends partial baskets one unit per person. Each round retains up to six candidates for each objective, favoring variety and taste on ties. With P people, R restaurants and D dishes per restaurant, each round explores at most 18 × D extensions per restaurant before sorting and pruning. This is bounded beam search, with no global optimality guarantee. Repeated units are allowed. Price is an integer sum and ETA uses maximum preparation plus shared travel. The client resubmits the plan parameters and quantities for validation before manual addition.
+
+Genie Party totals use contributions tracked by invite digest, guest and dish. A guest can withdraw their own lines. The host may revoke the whole invite or replace the cart. Shared summaries poll every four seconds while open. The owner's cart uses SSE. Group suggestions intersect the host's restrictions with those of contributors. Participants who have only opened a link do not count as contributors.
