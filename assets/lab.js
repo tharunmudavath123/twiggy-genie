@@ -33,6 +33,7 @@ export async function report() {
         ["Adversarial cases", "test_extra.py"],
         ["Checkout and concurrency", "test_safety.py"],
         ["External MCP probe", "verify_remote.py"],
+        ["Latest evaluation", "EVALUATION.md"],
         ["CI results", ""],
       ]) {
         const a = node(content, "a", title);
@@ -44,13 +45,13 @@ export async function report() {
       }
       return;
     }
-    const kind = which.selectedIndex ? "results" : "hosted";
+    const kind = which.selectedIndex ? "local-v3" : "hosted-v3";
     const { results: rows, summary: s } = await api("evidence/" + kind);
     content.replaceChildren();
     node(
       content,
       "small",
-      "Archived benchmark · release 996804e · exact time unavailable · not live traffic",
+      `Stored run · ${s.release} · ${s.completed_utc.slice(0, 10)} UTC · not live traffic`,
     );
     node(
       content,

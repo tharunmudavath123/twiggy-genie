@@ -406,7 +406,7 @@ def health():
 
 @app.get("/api/evidence/{kind}")
 def evidence(kind: str):
-    if kind not in ("results", "hosted"):
+    if kind not in ("results", "hosted", "local-v3", "hosted-v3"):
         raise HTTPException(404, "Unknown run")
     data = json.loads(Path(kind + ".json").read_text())
     tasks = json.loads(Path("data/intents.json").read_text())
@@ -417,7 +417,7 @@ def evidence(kind: str):
 
 @app.get("/api/report")
 def report():
-    return json.loads(Path("results.json").read_text())["summary"]
+    return json.loads(Path("hosted-v3.json").read_text())["summary"]
 
 
 @app.get("/api/history")
@@ -553,6 +553,8 @@ async def compress_reads(scope, receive, send):
             "/api/plans",
             "/api/evidence/results",
             "/api/evidence/hosted",
+            "/api/evidence/hosted-v3",
+            "/api/evidence/local-v3",
             "/assets/ui.js",
             "/assets/explore.js",
             "/assets/style.css",

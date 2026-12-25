@@ -50,7 +50,7 @@ async def extract(text, emit):
         "messages": [
             {
                 "role": "system",
-                "content": "Parse English, Hindi, Hinglish and Telugu food requests. Use previous filters only to resolve references. Never guess serving count or food names. query is a short English dish name only, never a restaurant or adjective. A cuisine or any explicit food constraint alone is sufficient. For generic food requests leave query empty and clarify false. For vague or non-food input set clarify. Exclude allergens only when the user wants to avoid them. No actions.",
+                "content": "Parse English, Hindi, Hinglish and Telugu food requests. Use previous filters only to resolve references. Use cap only for explicit money amounts. A person count is servings, never cap or minutes. Omit absent fields. Never guess serving count or food names. query is a short English dish name only, never a restaurant or adjective. A cuisine or any explicit food constraint alone is sufficient. For generic food requests leave query empty and clarify false. For vague or non-food input set clarify. Exclude allergens only when the user wants to avoid them. No actions.",
             },
             {"role": "user", "content": text},
         ],

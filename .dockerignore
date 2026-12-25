@@ -6,3 +6,6 @@
 !requirements.txt
 !results.json
 !hosted.json
+
+!local-v3.json
+!hosted-v3.json

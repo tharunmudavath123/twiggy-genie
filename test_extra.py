@@ -42,6 +42,30 @@ class Checks(unittest.TestCase):
         with patch.dict(os.environ, LLM_API_KEY=""):
             return asyncio.run(respond(t, self.call, self.state, self.emit))
 
+    def test_servings_are_not_currency(self):
+        from planner import Intent
+
+        self.login(city="Hyderabad", diet="nonveg", allergens=[])
+        with patch(
+            "agent.extract",
+            return_value=Intent(query="chicken biryani", cap=2, servings=2),
+        ):
+            self.say("chicken biryani for two")
+        self.assertNotIn("cap", self.state)
+        self.assertEqual(c.view_cart().items[0].quantity, 2)
+        self.assertIn("ticket", self.state)
+
+    def test_explicit_rupees_are_currency(self):
+        from planner import Intent
+
+        self.login(city="Hyderabad", diet="nonveg", allergens=[])
+        with patch(
+            "agent.extract",
+            return_value=Intent(query="chicken biryani", cap=300),
+        ):
+            self.say("chicken biryani for 300 rupees")
+        self.assertEqual(self.state.get("cap"), 300)
+
     def test_group(self):
         host = self.login(budget=2000)
         c.add_to_cart("D0001")

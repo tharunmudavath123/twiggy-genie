@@ -15,4 +15,5 @@ done
 python verify_remote.py http://127.0.0.1:8000
 python smoke.py
 python browser_check.py
+python layout_check.py
 python evaluate.py

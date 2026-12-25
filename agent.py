@@ -52,6 +52,9 @@ async def respond(message, call, state, emit):
         .replace("shakahari", "vegetarian")
     )
     t = re.sub(r"(?:₹\s*)?(\d+)\s*(?:rupaye |rs )?ke (?:andar|neeche)", r"under \1", t)
+    # Separate explicit prices from quantities before interpreting "for N".
+    t = re.sub(r"(?i)\b(?:inr|rs\.?)\s*(\d+)\b", r"₹\1", t)
+    t = re.sub(r"(?i)\b(\d+)\s*(?:rupees?|inr|rs|rupaye|रुपये|రూపాయలు)\b", r"₹\1", t)
     if re.search(r"\b(each|per (dish|item|person))\b", t) and re.search(r"\d", t):
         state.pop("ticket", None)
         return "What total budget should I use for the whole cart?"
@@ -321,7 +324,7 @@ async def respond(message, call, state, emit):
             return "Which dish ID should I remove?"
         return await edit(mode="set", dish_id=match[0]["id"], quantity=0)
     qty = re.search(
-        r"\b(?:make it |for |order |get me |add |^)(one|two|three|four|ek|do|teen|\d+)\b",
+        r"\b(?:make it |for |order |get me |add |^)(one|two|three|four|ek|do|teen|\d+)\b(?!\s*(?:min|hour))",
         t,
     )
     n = number(qty[1]) if qty else 1
@@ -369,7 +372,7 @@ async def respond(message, call, state, emit):
     if not qty and not old:
         n = plan.servings
     filters = dict(state.get("filters", {}))
-    if plan.minutes:
+    if plan.minutes and re.search(r"min|hour|arriv|time|जल्दी|నిమిష", t):
         filters["max_eta"] = min(filters.get("max_eta", 300), plan.minutes)
     if plan.diet != "any" and "diet" not in filters:
         filters["diet"] = plan.diet
@@ -416,7 +419,10 @@ async def respond(message, call, state, emit):
     )
     if price:
         state["cap"] = int(price[2]) - int(price[1] in ("under", "below"))
-    elif plan.cap:
+    elif plan.cap and re.search(
+        r"₹|\b(?:rs|inr|rupees?|budget|cost|price|rupaye|spend|kharcha|paise)\b|रुपये|రూపాయ",
+        t,
+    ):
         state["cap"] = min(state.get("cap", 100000), plan.cap)
     cap = min(cart["budget"], state.get("cap", 100000))
     state["filters"] = filters
