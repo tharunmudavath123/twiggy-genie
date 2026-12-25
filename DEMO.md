@@ -1,6 +1,13 @@
-# Round 2 walkthrough
+# Reliability branch walkthrough
 
-Use a new guest session at [Twiggy Genie](https://twiggy-genie-z5il.onrender.com). The service is a simulation. Open the repository beside the app. Keep authentication headers and provider settings off screen.
+Start a disposable local instance from this branch. The existing public service does not include this release. Use simulated data only.
+
+1. Ask “Show vegetarian options under 400.” Keep the order of the three cards visible. Ask “Which is cheapest?”, “Which one is fastest?”, “Which has the highest rating?” and “Compare the first and second options.” Show that the same shortlist answers all four without another search.
+2. Ask “Add the third one.” Inspect the fresh quote. Ask “Why did you recommend this?” then “Make it two without exceeding my budget.” Show either the revised total or the unchanged cart and refusal. Say “Don't order yet” and demonstrate that “yes” requires a new preview.
+3. Clear the cart. Add D0001, then request “Replace it with something cheaper.” Try “Same as before but less spicy.” Explain the active limits before choosing another dish.
+4. Compare meal plans for two. Check quantities, distinct base dishes, restaurant, estimated arrival, price per person and money left. Demonstrate that asking for desserts explicitly changes the category.
+5. Open Evaluation Studio. Show both timestamps and revisions. Explain why the hosted and local snapshots come from different builds. Expand a fallback and a failed intent. Run the SDK probe against the disposable server.
+6. For the PostgreSQL demo, use a disposable imported snapshot. Show /readyz and verify the same profile and cart after restarting the database and worker. Never demonstrate a restart on the live SQLite service.
 
 ## Seven-minute demonstration
 
@@ -14,7 +21,7 @@ Use a new guest session at [Twiggy Genie](https://twiggy-genie-z5il.onrender.com
 8. **6:10–7:00** Open EVALUATION.md. Explain the local and hosted denominators, fallbacks, unmet requests, and the difference between a simulated order and real fulfillment.
 
 ```bash
-python verify_remote.py https://twiggy-genie-z5il.onrender.com
+python verify_remote.py http://127.0.0.1:8000
 ```
 
 ## Questions to rehearse

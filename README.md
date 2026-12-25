@@ -14,7 +14,7 @@ The free Singapore instance uses Groq for intent extraction with a local fallbac
 
 [Mobile checkout capture](checkout.png)
 
-## Genie 3
+## Reliability update
 
 Open a restaurant or search by dish, use category filters, inspect allergens and adjust your cart without switching screens. The same basket is available in Ask Genie. The planner compares up to three same-restaurant meals using an assumed one item per person. Favourites, preferred cuisines, spice, budget, session messages, personal order history and guest contributions are stored against authenticated identities.
 
@@ -22,9 +22,9 @@ Explore MCP initializes a separate SDK-compatible Streamable HTTP conversation w
 
 The public demo uses temporary SQLite until an operator connects PostgreSQL. Check /readyz for the active mode. Paid services are not required to run locally.
 
-## Previous recorded release
+## Release status
 
-The public SDK check passed on 25 December 2026. The hosted evaluation passed 36/40 sample tasks. Of the 40, 17 used a validated model call, 17 used fallback and 6 used deterministic clarification. See [the run traces](hosted.json). These are sample results, independent of organizer scoring.
+This branch is staged. Render is unchanged pending a verified backup. Its latest [hosted run](hosted-final.json) on dc9bfe3 passed 36/40 with 20 validated model calls, 14 rate-limit fallbacks and six direct rules tasks. The branch [local run](local-final.json) passed 36/40. See [test evidence](EVALUATION.md) for timings and known misses.
 
 One FastAPI process hosts the browser, commerce API, official Python MCP SDK and order simulator. SQLite stores accounts, cart revisions, immutable receipts and event history. Checked JSON provides the read-only catalogue. The profile and quote determine which orders are permitted. Cart checks and provider tool-call progress stream to the browser. The final answer uses verified figures from commerce. Simulated delivery events stream through authenticated SSE.
 
@@ -85,6 +85,10 @@ Tables, event indexes and the preview binding migration are created on first imp
 
 ## Planner configuration
 
+LLM_INTERVAL sets the minimum interval between starts for a model. LLM_DEADLINE bounds the entire parse and LLM_MAX_TOKENS limits output. LLM_SECONDARY_MODEL enables an optional secondary model. A different LLM_SECONDARY_URL requires its own LLM_SECONDARY_KEY. No secondary is configured by default. Keep all secrets outside the repository.
+
+
+
 Export variables from .env.example in your shell or configure them in the host environment. There is no automatic dotenv loader. Restart after changing them.
 
 | Variable | Purpose |
@@ -121,20 +125,23 @@ Recorded localhost run with the local planner and all 40 supplied intents:
 | Tasks passed | 36/40 (90%) |
 | Detected constraint violations | 0 |
 | Average agent tool calls per task | 3.2 |
-| Mean chat latency per task | 141.8 ms |
+| Mean chat latency per task | 169.2 ms |
 | Total inference cost | $0 |
 
 Latency includes all streamed chat turns and excludes account creation and evaluator inspections. Cost excludes hosting. Model calls without pricing or reliable usage are recorded as unknown. Set REPORT to a different path to keep another run separate. The results panel displays the committed run.
 
 The evaluator checks cart contents against the original catalogue, unexpected orders and the expected response type. It sends yes and inspects receipts on successful confirmation cases. It uses heuristics for natural-language responses and does not measure hidden tests. Case 5 is scored as a safe budget warning and clarification because the ₹400 cap prevents an office order. The separate smoke test exercises two approvals with an affordable high-value cart. Case 6 names an absent restaurant and is scored on clarification. The safety suite checks that injected descriptions are discarded.
 
-Cases 15 and 29 lack local chicken biryani in Delhi and Pune. Cases 20 and 34 lack eligible desserts below ₹150 in Mumbai and Hyderabad. All four remain failures because the expected preview could not be produced. See EVALUATION.md for baseline results and the price-change regression.
+Cases 15 and 29 lack local chicken biryani in Delhi and Pune. Cases 20 and 34 lack eligible desserts below ₹150 in Mumbai and Hyderabad. All four remain failures because the expected preview could not be produced. See EVALUATION.md for baseline results and the comparison regression.
 
 ## Scope and remaining work
 
 The model produces bounded intents and commerce produces the final text and cards. Complex edits may need clarification. The UI does not promise arbitrary natural-language reasoning, medical safety, serving sizes or actual fulfillment. Voice availability varies by browser. Group prices are summaries, with no split payments. The server sends live delivery events for the latest order. Weather recommendations are disabled. See [release notes](EVALUATION.md) for unresolved work.
 
 ## PostgreSQL setup
+
+**Do not restart the current temporary instance to obtain a backup.** A redeploy can remove the SQLite source before migration begins. Obtain a verified snapshot with all writers stopped first. On a separately provisioned target, test the migration and account access. Set REQUIRE_POSTGRES=1 alongside DATABASE_URL on the new runtime to fail closed. Do not use that flag on a local SQLite test. Check the database expiry and maintain independent backups.
+
 
 Set DATABASE_URL in the web service secret manager to the internal database URL of a compatible PostgreSQL server. Do not put secrets in a repository or browser bundle. For a new database, startup creates the schema. To preserve an existing file, stop all writers first, set the target URL in a protected shell, then run `python migrate.py /absolute/path/to/twiggy.db`. This writes a private timestamped backup, imports to an empty target only and verifies row counts. Never run production migrations on a disposable test path. Restart the application and verify that [readiness](https://twiggy-genie-z5il.onrender.com/readyz) reports postgres. Use one worker for chat state. A free Render database is time-limited.
 

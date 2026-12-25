@@ -1,0 +1,92 @@
+{
+  "before4": {
+    "summary": {
+      "tasks": 40,
+      "completed_utc": "2026-12-25T17:13:23.612225+00:00",
+      "release": "5c020789e195",
+      "passed": 36,
+      "constraint_violations": 0,
+      "average_calls": 3.2,
+      "average_ms": 177.4,
+      "total_inference_usd": 0,
+      "success_rate": 0.9,
+      "p50_ms": 156.5,
+      "p95_ms": 456,
+      "constraint_violation_rate": 0.0,
+      "no_premature_order_rate": 1.0,
+      "confirmed_receipts": 5,
+      "model_tasks": 0,
+      "fallback_tasks": 0,
+      "allergen_violation_rate": 0.0,
+      "diet_violation_rate": 0.0,
+      "budget_violation_rate": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "warm_http_and_comparison": [
+      "/api/tools/search_restaurants first / median / p95 ms 14.07 8.76 18.41",
+      "/api/tools/get_menu first / median / p95 ms 4.22 6.32 23.24",
+      "/api/tools/view_cart first / median / p95 ms 4.09 3.95 6.72",
+      "/api/discovery first / median / p95 ms 27.63 8.35 20.3",
+      "/api/plans first / median / p95 ms 11.84 10.44 16.91",
+      "Median comparison 64.18467749995216 ['view_cart'] What dish or cuisine sounds good to you?"
+    ],
+    "lighthouse": {
+      "tool": "12.8.2",
+      "timestamp": "2026-12-25T17:08:42.198Z",
+      "form": "mobile",
+      "throttling": "simulate",
+      "scores": {
+        "performance": 1,
+        "accessibility": 0.95
+      },
+      "lcp_ms": 1483.059,
+      "cls": 0.00013089679339694192
+    }
+  },
+  "after4": {
+    "summary": {
+      "tasks": 40,
+      "completed_utc": "2026-12-25T17:13:41.308770+00:00",
+      "release": "8af04e26b792",
+      "passed": 36,
+      "constraint_violations": 0,
+      "average_calls": 3.2,
+      "average_ms": 169.2,
+      "total_inference_usd": 0,
+      "success_rate": 0.9,
+      "p50_ms": 136.5,
+      "p95_ms": 352,
+      "constraint_violation_rate": 0.0,
+      "no_premature_order_rate": 1.0,
+      "confirmed_receipts": 5,
+      "model_tasks": 0,
+      "fallback_tasks": 0,
+      "allergen_violation_rate": 0.0,
+      "diet_violation_rate": 0.0,
+      "budget_violation_rate": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "warm_http_and_comparison": [
+      "/api/tools/search_restaurants first / median / p95 ms 36.06 6.56 14.06",
+      "/api/tools/get_menu first / median / p95 ms 3.8 6.71 12.86",
+      "/api/tools/view_cart first / median / p95 ms 4.23 5.61 13.53",
+      "/api/discovery first / median / p95 ms 24.3 11.93 26.05",
+      "/api/plans first / median / p95 ms 19.29 13.29 20.33",
+      "Median comparison 3.91907349990106 [] Lowest price \u00b7 Option 2 \u00b7 Chole Bhature (Combo) at Grill Co 43 \u00b7 \u20b9286 \u00b7 34 min \u00b7 \u2605 4.9"
+    ],
+    "lighthouse": {
+      "tool": "12.8.2",
+      "timestamp": "2026-12-25T17:12:14.453Z",
+      "form": "mobile",
+      "throttling": "simulate",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1
+      },
+      "lcp_ms": 1478.3429999999998,
+      "cls": 0.00013089679339694192
+    }
+  }
+}
