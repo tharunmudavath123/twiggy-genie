@@ -21,7 +21,7 @@ flowchart TD
 - **Search.** The optional model can only produce a find_food intent. Strict field validation rejects invented actions. Local parsing handles common English and Hinglish requests, explicit limits, quantities and edits. A missing target or vague request leads to one question. A precise match changes the cart and returns a preview. Only an affirmative turn with a pending preview can call place_order in chat.
 - **Data.** The loader drops restaurant descriptions before search or prompting. Names and other returned fields are rendered as text. The provider receives the current food request, without tokens, receipts, raw menus or profiles. Model output cannot alter a profile or approve an order.
 - **Eligibility.** Veg requires veg_type veg. Jain adds jain_friendly. Eggetarian excludes nonveg. Nonveg allows all types. Known allergen aliases are normalized. Unknown profile allergens fail validation. Allergen checks rely on the dataset, which cannot establish kitchen cross-contact safety.
-- **Ranking.** Only open restaurants in the profile city qualify. Filter by cuisine, restaurant rating, dietary flags, spice, allergens, price and ETA. Sort by dish rating, ETA then price. The agent divides remaining budget by quantity before ranking. Travel minutes equal the ceiling of three times approximate straight-line kilometres. Coordinates default to the city catalogue centroid. The ETA is the slowest selected dish’s preparation plus travel. One restaurant per cart, no fees.
+- **Ranking.** Only open restaurants in the profile city qualify. Filter by cuisine, restaurant rating, dietary flags, spice, allergens, price and ETA. Sort by dish rating, ETA then price. The agent divides remaining budget by quantity before ranking. Travel minutes equal the ceiling of 60 × Haversine kilometres divided by TRAVEL_KMH (default 20). Coordinates default to the city catalogue centroid. The ETA is the slowest selected dish’s preparation plus travel. One restaurant per cart, no fees.
 - **Memory.** Profile, cart, latest orders and token hashes persist in SQLite. Chat preferences and pending approvals are per token in memory. The browser stores its bearer in session storage. Restarting the worker requires a fresh chat preview. Reordering revalidates the last non-cancelled single-item order when it is the most recent order.
 
 ## Why checkout lives in code
@@ -34,8 +34,60 @@ A bearer client can fabricate an assertion of human approval. The server enforce
 
 The host chooses the restaurant by adding the first item. A short-lived random capability travels in the URL fragment and is sent in the body of a group request. The server stores the digest. Guests see compatible items and can add one unit at a time. The server checks both profiles, host budget and restaurant. Only the host can check out. Each addition invalidates approvals. Revocation, a replacement link, clearing, changing profile, swapping and placement terminate prior access.
 
-The simulator derives status from the receipt timestamp in 12-second steps. Cancellation is allowed until preparation. An authenticated SSE stream polls every two seconds for changes to order status and cart revision. The UI fetches the latest cart on changes. Chat streams tool names followed by a progressively delivered response over NDJSON. Token IDs and confirmation IDs are excluded from the visible trace.
+The simulator writes unique events every STEP_SECONDS (default 12) using the receipt timestamp. The one-second background loop and on-demand tracking catch up after restarts when the database survives. Cancellation is allowed until preparation. An authenticated SSE stream polls every two seconds for changes to order status and cart revision. The UI fetches the latest cart on changes. Chat streams validated tool evidence and provider fragment counts over NDJSON. The final summary is assembled from commerce responses. Token IDs and confirmation IDs are excluded from the visible trace.
 
 ## Operational boundaries
 
 One process coordinates per-session locks, rate limits and conversational context. BEGIN IMMEDIATE serializes writes, including concurrent checkout. This design targets a small demonstration. For multiple replicas move state to a transactional shared store, coordinate session locks, and publish events to a shared queue. The public test-token endpoint is an intentional challenge requirement. Use isolated demo data and enforce quotas at the edge.
+
+## Approval sequence
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as Agent
+    participant M as MCP
+    participant DB as SQLite
+    U->>A: Select meal
+    A->>M: Add and preview
+    M->>DB: Save ticket digest and quote binding
+    M-->>A: Priced preview
+    A-->>U: Show cart and destination
+    opt Above 2000 INR
+        U->>A: Approve first review
+        A->>M: Exchange ticket
+        A-->>U: Show final review
+    end
+    U->>A: Explicit approval
+    A->>M: Place with final ticket
+    M->>DB: Recheck and consume atomically
+    DB-->>A: Receipt via MCP
+```
+
+## Simulated delivery
+
+```mermaid
+stateDiagram-v2
+    [*] --> PLACED
+    PLACED --> ACCEPTED
+    PLACED --> CANCELLED
+    ACCEPTED --> CANCELLED
+    ACCEPTED --> PREPARING
+    PREPARING --> OUT_FOR_DELIVERY
+    OUT_FOR_DELIVERY --> DELIVERED
+```
+
+## Logical ownership
+
+```mermaid
+erDiagram
+    USERS ||--o{ SESSIONS : authenticates
+    USERS ||--o{ ORDERS : owns
+    ORDERS ||--|{ EVENTS : records
+    USERS ||--o| INVITES : hosts
+    USERS ||--o{ CONTRIBUTIONS : adds
+    INVITES ||--o{ CONTRIBUTIONS : scopes
+    RESTAURANTS ||--|{ DISHES : offers
+```
+
+Users hold profile and cart JSON plus revision, binding and approval stage. Receipts snapshot item names and prices. Sessions, orders and invitations use owner predicates. Events reference orders by foreign key. Catalogue data stays in checksum-verified JSON with ID dictionaries. The event table and nullable binding column migrate automatically on startup. Back up an existing database before upgrading. Old tickets require a new preview.
