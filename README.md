@@ -124,7 +124,7 @@ Cases 15 and 29 lack local chicken biryani in Delhi and Pune. Cases 20 and 34 la
 
 ## Scope and remaining work
 
-See [the rubric plan](PLAN.md). Session memory covers active filters and latest-order reuse. The current group interface does not split bills or show per-person totals. There is no separate conversation archive, editable learned taste model, meal-pair optimizer or weather provider. Browser voice features depend on platform support. The streaming planner exposes fragment counts and tool evidence, with a deterministic final message. Strict conversation limits are session-specific. Set persistent safety constraints in the profile. The browser shows an inline mobile cart.
+See [the rubric plan](PLAN.md). Session memory covers active filters and latest-order reuse. The current group interface does not split bills or show per-person totals. There is no separate conversation archive, editable learned taste model, meal-pair optimizer or weather provider. Browser voice features depend on platform support. The streaming planner exposes fragment counts and tool evidence, with a deterministic final message. Strict conversation limits are session-specific. Set persistent safety constraints in the profile. A floating cart shortcut on mobile jumps to the live order summary. Food images are AI-generated illustrations. Dish details, prices and listed allergens come from the original catalogue.
 
 ## Deployment
 

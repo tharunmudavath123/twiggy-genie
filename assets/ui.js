@@ -302,49 +302,225 @@ async function suggestions() {
           : hour < 19
             ? ["Evening", /chaat|puri|roll|pav/i]
             : ["Dinner", /biryani|thali|paneer|rice/i];
-  $("period").textContent =
-    name.toUpperCase() + "  /  " + profile.city.toUpperCase();
-  $("pickTitle").textContent = name + " picks";
-  let data = await tool("search_restaurants", { limit: 100 });
-  let used = new Set();
-  picks = data.dishes
-    .sort((a, b) => Number(pattern.test(b.name)) - Number(pattern.test(a.name)))
-    .filter((x) => {
-      let key = x.name.split(" (")[0];
-      if (used.has(key)) return false;
-      used.add(key);
-      return true;
-    });
+  $("period").textContent = "YOUR AI FOOD ASSISTANT";
+  const data = await tool("search_restaurants", { limit: 100 });
+  recommendations = data.dishes.sort(
+    (a, b) => Number(pattern.test(b.name)) - Number(pattern.test(a.name)),
+  );
+  filterPicks(0);
+}
+const dishNames = [
+  "Aloo Paratha",
+  "Bhel Puri",
+  "Butter Chicken",
+  "Chettinad Chicken",
+  "Chicken Kathi Roll",
+  "Chilli Paneer",
+  "Chocolate Brownie",
+  "Chole Bhature",
+  "Crab Masala",
+  "Dabeli",
+  "Dal Makhani",
+  "Egg Biryani",
+  "Egg Fried Rice",
+  "Fish Fry",
+  "Fruit Custard",
+  "Grilled Chicken Bowl",
+  "Gulab Jamun",
+  "Hyderabadi Chicken Biryani",
+  "Idli Sambar",
+  "Jeera Rice",
+  "Kadai Paneer",
+  "Kung Pao Chicken",
+  "Lemon Rice",
+  "Masala Dosa",
+  "Medu Vada",
+  "Millet Khichdi",
+  "Mutton Biryani",
+  "Mysore Masala Dosa",
+  "Paneer Biryani",
+  "Paneer Butter Masala",
+  "Paneer Tikka Salad",
+  "Pani Puri",
+  "Pav Bhaji",
+  "Peanut Chikki",
+  "Prawn Curry",
+  "Quinoa Salad",
+  "Rasmalai",
+  "Rava Upma",
+  "Rogan Josh",
+  "Schezwan Fried Rice",
+  "Sprouts Chaat",
+  "Vada Pav",
+  "Veg Dum Biryani",
+  "Veg Hakka Noodles",
+  "Veg Manchurian",
+  "Veg Thali",
+];
+let recommendations = [],
+  expanded = false,
+  filterIndex = 0;
+const icon = (name) =>
+  '<svg class="ico" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+function picture(parent, d) {
+  const box = node(parent, "div", "", "photo");
+  const index = dishNames.indexOf(d.name.split(" (")[0]);
+  if (index >= 0) {
+    box.style.backgroundImage =
+      "url(/assets/menu" + Math.floor(index / 16) + ".webp)";
+    box.style.backgroundPosition =
+      ((index % 4) * 100) / 3 +
+      "% " +
+      (Math.floor((index % 16) / 4) * 100) / 3 +
+      "%";
+  }
+  return box;
+}
+function filterPicks(i) {
+  filterIndex = i;
+  const tests = [
+    () => true,
+    (d) => d.spice_level >= 4,
+    (d) => d.eta_minutes <= 30,
+    (d) => d.price < 200,
+    (d) => d.jain_friendly && d.veg_type === "veg",
+  ];
+  const used = new Set();
+  picks = recommendations.filter(tests[i]).filter((d) => {
+    let k = d.name.split(" (")[0];
+    if (used.has(k)) return false;
+    used.add(k);
+    return true;
+  });
+  offset = 0;
+  document
+    .querySelectorAll("#filters button")
+    .forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
   renderPicks();
+}
+document
+  .querySelectorAll("#filters button")
+  .forEach((b, i) => (b.onclick = () => filterPicks(i)));
+function details(d) {
+  let p = modal(d.name);
+  picture(p, d);
+  node(p, "strong", d.restaurant + " · ★ " + d.rating);
+  node(
+    p,
+    "small",
+    d.veg_type +
+      " · Spice " +
+      d.spice_level +
+      "/5" +
+      (d.jain_friendly ? " · Jain friendly" : ""),
+  );
+  node(
+    p,
+    "div",
+    "Listed allergens · " +
+      (d.allergens.join(", ").replaceAll("_", " ") || "None listed"),
+  );
+  node(
+    p,
+    "small",
+    d.prep_minutes +
+      " min prep + " +
+      d.travel_minutes +
+      " min travel · " +
+      d.eta_minutes +
+      " min estimated",
+  );
+  node(
+    p,
+    "small",
+    "Illustrative image. Ask the restaurant about cross-contact.",
+  );
+  btn(
+    p,
+    "Add to cart · " + money(d.price),
+    () => {
+      $("modal").close();
+      send("Add " + d.id, d.name);
+    },
+    "primary",
+  );
 }
 function renderPicks() {
   const p = $("picks");
   p.replaceChildren();
-  if (!picks.length)
-    node(p, "small", "No matching dishes. Check your preferences.");
-  $("refresh").hidden = picks.length <= 3;
-  for (const d of picks
-    .slice(offset)
-    .concat(picks.slice(0, offset))
-    .slice(0, 3)) {
-    let tile = node(p, "div", "", "pick"),
-      row = node(tile, "div", "", "row");
-    node(row, "span", d.veg_type, "tag");
-    node(row, "small", "★ " + d.rating);
-    node(tile, "strong", d.name);
-    node(tile, "small", d.restaurant + " · " + d.eta_minutes + " min");
-    row = node(tile, "div", "", "row");
-    node(row, "strong", money(d.price));
-    btn(row, "+", () => send("Add " + d.id, d.name)).setAttribute(
-      "aria-label",
-      "Add " + d.name,
+  if (!picks.length) {
+    let empty = node(p, "div", "No dishes match these filters.", "noresults");
+    btn(
+      empty,
+      filterIndex ? "Show all" : "Edit preferences",
+      () => (filterIndex ? filterPicks(0) : prefs()),
+      "link",
     );
   }
+  $("all").hidden = picks.length <= 3;
+  $("refresh").hidden = $("prev").hidden = expanded || picks.length <= 3;
+  $("all").innerHTML = expanded
+    ? "Show less"
+    : "View all " + icon("arrow-right");
+  for (const d of expanded
+    ? picks
+    : [...picks.slice(offset), ...picks.slice(0, offset)].slice(0, 3)) {
+    const tile = node(p, "article", "", "pick");
+    let photo = picture(tile, d);
+    node(photo, "span", "★ " + d.rating, "rating");
+    let row = node(tile, "div", "", "row price");
+    node(row, "strong", money(d.price));
+    const add = btn(row, "Add", () => send("Add " + d.id, d.name), "add");
+    add.innerHTML = "Add " + icon("plus");
+    add.setAttribute("aria-label", "Add " + d.name);
+    const info = btn(tile, "", () => details(d), "foodinfo");
+    let title = node(info, "span", "", "foodname");
+    let type = node(title, "i", "", d.veg_type);
+    type.title = d.veg_type;
+    node(title, "strong", d.name.split(" (")[0]);
+    node(info, "small", d.restaurant + " · " + d.eta_minutes + " min");
+    info.setAttribute(
+      "aria-label",
+      "Details for " + d.name + ", " + d.veg_type,
+    );
+    photo.onclick = () => details(d);
+  }
 }
-$("refresh").onclick = () => {
-  offset = (offset + 2) % picks.length;
+$("all").onclick = () => {
+  expanded = !expanded;
   renderPicks();
 };
+for (let [id, direction] of [
+  ["prev", -1],
+  ["refresh", 1],
+])
+  $(id).onclick = () => {
+    offset = (offset + direction * 3 + picks.length) % picks.length;
+    renderPicks();
+  };
+function showChat(active) {
+  document.querySelector(".desk").classList.toggle("active", active);
+  $("discover").setAttribute("aria-pressed", String(!active));
+  $("talk").setAttribute("aria-pressed", String(active));
+  $("input").placeholder = active
+    ? "Message Genie…"
+    : innerWidth < 651
+      ? "Ask Genie for a dish…"
+      : "Try “Spicy veg under ₹300 in 30 minutes”";
+  window.scrollTo({ top: 0, behavior: "instant" });
+  if (active) scroll();
+}
+$("discover").onclick = $("back").onclick = () => showChat(false);
+$("talk").onclick = () => {
+  showChat(true);
+  $("input").focus();
+};
+$("dock").onclick = () => $("side").scrollIntoView({ block: "start" });
+new IntersectionObserver(
+  ([item]) =>
+    document.body.classList.toggle("cartVisible", item.isIntersecting),
+  { threshold: 0.15 },
+).observe(document.querySelector(".sum"));
 async function refresh() {
   const next = await tool("view_cart");
   if (cart && next.revision < cart.revision) return;
@@ -396,12 +572,13 @@ async function refresh() {
     const empty = node(list, "div", "", "empty");
     empty.innerHTML =
       '<svg width="76" height="70" viewBox="0 0 80 76" fill="none" stroke="#265547" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><circle cx="40" cy="38" r="36" stroke="none" fill="#fff1dc"/><path d="M20 29h41l4 32H16z" fill="#fbd395"/><path d="M30 34V23a10 10 0 0120 0v11M31 43v2m18-2v2m-14 4q5 6 10 0M12 21l5 2m47-8-4 5"/></svg>';
-    node(empty, "strong", "Your bag is empty");
-    node(empty, "small", "Pick a dish or ask Genie to start.");
+    node(empty, "strong", "Your cart is empty");
+    node(empty, "small", "Add a dish or ask Genie for ideas.");
   }
   for (let x of cart.items) {
     const row = node(list, "div", "", "product"),
       part = node(row, "div");
+    row.prepend(picture(row, x));
     node(part, "strong", x.name);
     node(part, "small", x.restaurant + " · " + money(x.price * x.quantity));
     node(
@@ -418,12 +595,45 @@ async function refresh() {
     btn(step, "−", () =>
       send("Set " + x.id + " " + (x.quantity - 1), "Remove one " + x.name),
     );
+    step.lastChild.setAttribute("aria-label", "Remove one " + x.name);
     node(step, "span", x.quantity);
     btn(step, "+", () =>
       send("Set " + x.id + " " + (x.quantity + 1), "One more " + x.name),
     );
+    step.lastChild.setAttribute("aria-label", "Add one " + x.name);
   }
+  const actions = cart.items.length
+    ? [
+        ["plus", "Make it two"],
+        ["flame", "Less spicy"],
+        ["shopping-bag", "Preview order"],
+        ["heart", "My usual"],
+      ]
+    : [
+        ["flame", "Spicy veg under ₹300"],
+        ["clock-3", "Vegetarian food within 30 minutes"],
+        ["sparkles", "Surprise me"],
+        ["heart", "My usual"],
+      ];
+  document.querySelectorAll(".chips button").forEach((b, i) => {
+    const [symbol, label] = actions[i];
+    b.dataset.text = label;
+    b.innerHTML =
+      icon(symbol) +
+      " " +
+      (cart.items.length
+        ? label
+        : ["Spicy under ₹300", "Under 30 min", "Surprise me", "My usual"][i]);
+  });
   $("total").textContent = money(cart.total);
+  $("clear").hidden = !cart.items.length;
+  $("dock").hidden = !cart.items.length;
+  $("dock").querySelector("span").textContent =
+    "View cart (" + $("count").textContent + ") · " + money(cart.total);
+  document
+    .querySelector(".bag")
+    .classList.toggle("filled", !!cart.items.length);
+  document.body.classList.toggle("hasItems", !!cart.items.length);
 }
 async function lines(r, fn) {
   let buf = "";
@@ -459,7 +669,7 @@ async function send(text, label = text) {
   $("input").value = "";
   $("confirm").hidden = true;
   $("preview").hidden = false;
-  document.querySelector(".desk").classList.add("active");
+  showChat(true);
   chatLine(label, "me");
   let trace = node($("thread"), "details", "", "trace"),
     heading = node(trace, "summary", "Checking cart…"),
@@ -532,8 +742,7 @@ async function send(text, label = text) {
     $("yes").textContent = answer.textContent.includes("review once")
       ? "Yes, review again"
       : "Yes, place order";
-    if (text.toLowerCase() === "clear cart")
-      document.querySelector(".desk").classList.remove("active");
+    if (text.toLowerCase() === "clear cart") showChat(false);
     if (speaking) {
       speechSynthesis.cancel();
       speechSynthesis.speak(new SpeechSynthesisUtterance(answer.textContent));
@@ -550,7 +759,7 @@ $("composer").onsubmit = (e) => {
 };
 document
   .querySelectorAll(".chips button")
-  .forEach((b) => (b.onclick = () => send(b.textContent)));
+  .forEach((b) => (b.onclick = () => send(b.dataset.text || b.textContent)));
 for (let [id, t] of Object.entries({
   yes: "yes",
   no: "no",
@@ -632,7 +841,8 @@ async function start() {
       })
     ).token;
   profile = await api("profile");
-  $("location").textContent = profile.city + " ⌄";
+  if (innerWidth < 651) $("input").placeholder = "Ask Genie for a dish…";
+  $("city").textContent = profile.city;
   $("account").textContent = sessionStorage.member ? "A" : "G";
   for (let value of [
     profile.diet,
