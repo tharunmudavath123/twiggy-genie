@@ -1,0 +1,19 @@
+name: Commerce checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt playwright ruff mypy
+      - run: python seed.py
+      - run: ruff check --select E9,F . && node --check assets/ui.js
+      - run: mypy --ignore-missing-imports --follow-imports=skip planner.py
+      - run: python -m playwright install --with-deps chromium
+      - run: sh check.sh
+      - run: docker build -t twiggy .
