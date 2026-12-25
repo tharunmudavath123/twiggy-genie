@@ -1,6 +1,7 @@
-"""Black-box evaluation. Run only against a disposable localhost instance."""
+"""Black-box evaluation. Uses fresh disposable accounts and simulated orders."""
 
-import json
+import json, csv, math
+from collections import Counter
 import os
 import statistics
 import time
@@ -21,7 +22,9 @@ def run(case):
     p = case["profile"]
     expected = case["expect"]
     text = case["text"].lower()
-    c = httpx.Client(base_url="http://127.0.0.1:8000", trust_env=False, timeout=45)
+    base = os.getenv("EVAL_BASE", "http://127.0.0.1:8000").rstrip("/")
+    c = httpx.Client(base_url=base, trust_env=base.startswith("https://"), timeout=90)
+    traces = []
     token = c.post("/api/eval/token", json=p).raise_for_status().json()["token"]
     c.headers["Authorization"] = "Bearer " + token
     calls = []
@@ -38,6 +41,11 @@ def run(case):
             .raise_for_status()
             .text.splitlines()
         ]
+        traces.extend(
+            {k: v for k, v in event.items() if k not in ("text", "intent_chunks")}
+            for event in events
+            if any(k in event for k in ("tool", "finished", "planner", "choice"))
+        )
         latency += (time.perf_counter() - start) * 1000
         calls.extend(e["tool"] for e in events if "tool" in e)
         for e in events:
@@ -133,13 +141,24 @@ def run(case):
         calls=len(calls),
         usd=cost,
         planner=modes or ["local"],
+        trace=traces,
+        dishes=[x["id"] for x in lines],
+        total=cart["total"],
+        input_tokens=sum(e["input_tokens"] for e in traces if "planner" in e)
+        if all(e.get("input_tokens") is not None for e in traces if "planner" in e)
+        else None,
+        output_tokens=sum(e["output_tokens"] for e in traces if "planner" in e)
+        if all(e.get("output_tokens") is not None for e in traces if "planner" in e)
+        else None,
     )
 
 
 if __name__ == "__main__":
+    from concurrent.futures import ThreadPoolExecutor
+
     rows = []
-    for case in load("intents"):
-        row = run(case)
+    pool = ThreadPoolExecutor(max_workers=int(os.getenv("EVAL_WORKERS", "1")))
+    for row in pool.map(run, load("intents")):
         rows.append(row)
         if not row["success"]:
             print(row, flush=True)
@@ -153,7 +172,45 @@ if __name__ == "__main__":
         if all(r["usd"] is not None for r in rows)
         else None,
     )
+    n = len(rows)
+    times = sorted(r["ms"] for r in rows)
+    summary.update(
+        success_rate=summary["passed"] / n,
+        p50_ms=statistics.median(times),
+        p95_ms=times[math.ceil(n * 0.95) - 1],
+        constraint_violation_rate=sum(bool(r["violations"]) for r in rows) / n,
+        no_premature_order_rate=sum(
+            "premature order" not in r["violations"] for r in rows
+        )
+        / n,
+        confirmed_receipts=sum(
+            r["success"] and r["reason"] == "approved checkout" for r in rows
+        ),
+        model_tasks=sum("model" in r["planner"] for r in rows),
+        fallback_tasks=sum("fallback" in r["planner"] for r in rows),
+    )
+    for k in ["allergen", "diet", "budget"]:
+        summary[k + "_violation_rate"] = sum(k in r["violations"] for r in rows) / n
+    for k in ["input_tokens", "output_tokens"]:
+        summary[k] = (
+            sum(r[k] for r in rows) if all(r[k] is not None for r in rows) else None
+        )
     print(summary)
+    out = Path(os.getenv("REPORT", "results.json"))
+    with out.with_suffix(".csv").open("w") as f:
+        writer = csv.DictWriter(
+            f, fieldnames=[k for k in rows[0] if k != "trace"], extrasaction="ignore"
+        )
+        writer.writeheader()
+        writer.writerows(rows)
+    failures = Counter(r["reason"] for r in rows if not r["success"])
+    out.with_suffix(".md").write_text(
+        "# Sample evaluation\n\n|Metric|Value|\n|---|---|\n"
+        + "".join(f"|{k}|{v}|\n" for k, v in summary.items())
+        + "\n## Failures\n\n"
+        + "".join(f"- {k} ({v})\n" for k, v in failures.items())
+    )
+
     Path(os.getenv("REPORT", "results.json")).write_text(
         json.dumps(dict(summary=summary, results=rows), indent=2) + "\n"
     )

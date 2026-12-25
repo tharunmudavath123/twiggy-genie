@@ -1,6 +1,6 @@
 """Optional model extracts parameters. No credentials, receipts or catalogue prose enter the prompt."""
 
-import os
+import os, json, asyncio
 from typing import Literal
 
 import httpx
@@ -45,10 +45,11 @@ async def extract(text, emit):
     }
     payload = {
         "model": model,
+        "stream": True,
         "messages": [
             {
                 "role": "system",
-                "content": "Parse food requests including Hindi and Hinglish. query is a short English dish name only, never a restaurant or adjective. A cuisine alone is sufficient. For vague or non-food input set clarify. Exclude allergens only when the user wants to avoid them. No actions.",
+                "content": "Parse food requests including Hindi and Hinglish. query is a short English dish name only, never a restaurant or adjective. A cuisine or any explicit food constraint alone is sufficient. For generic food requests leave query empty and clarify false. For vague or non-food input set clarify. Exclude allergens only when the user wants to avoid them. No actions.",
             },
             {"role": "user", "content": text},
         ],
@@ -56,12 +57,41 @@ async def extract(text, emit):
         "tool_choice": {"type": "function", "function": {"name": "find_food"}},
     }
     try:
-        async with httpx.AsyncClient(timeout=9) as c:
-            r = await c.post(
-                url, json=payload, headers={"Authorization": "Bearer " + key}
-            )
-            data = r.raise_for_status().json()
-        fn = data["choices"][0]["message"]["tool_calls"][0]["function"]
+        async with asyncio.timeout(14), httpx.AsyncClient(timeout=10) as c:
+            async with c.stream(
+                "POST", url, json=payload, headers={"Authorization": "Bearer " + key}
+            ) as r:
+                r.raise_for_status()
+                if "event-stream" in r.headers.get("content-type", ""):
+                    fn = {"name": "", "arguments": ""}
+                    data = {}
+                    pieces = 0
+                    async for line in r.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        raw = line[5:].strip()
+                        if raw == "[DONE]":
+                            break
+                        packet = json.loads(raw)
+                        usage = packet.get("usage") or (packet.get("x_groq") or {}).get(
+                            "usage"
+                        )
+                        if usage:
+                            data["usage"] = usage
+                        for choice in packet.get("choices", []):
+                            for part in choice.get("delta", {}).get("tool_calls", []):
+                                if part.get("index", 0) != 0:
+                                    raise ValueError()
+                                fragment = part.get("function", {})
+                                for k in fn:
+                                    fn[k] += fragment.get(k) or ""
+                                pieces += 1
+                                if pieces > 512:
+                                    raise ValueError()
+                                await emit({"intent_chunks": pieces})
+                else:
+                    data = json.loads(await r.aread())
+                    fn = data["choices"][0]["message"]["tool_calls"][0]["function"]
         if fn["name"] != "find_food":
             raise ValueError()
         plan = Intent.model_validate_json(fn["arguments"])
@@ -77,8 +107,23 @@ async def extract(text, emit):
                 usage["prompt_tokens"] * float(os.environ["LLM_INPUT_PER_M"])
                 + usage["completion_tokens"] * float(os.environ["LLM_OUTPUT_PER_M"])
             ) / 1e6
-        await emit({"planner": "model", "usd": price})
+        await emit(
+            {
+                "planner": "model",
+                "usd": price,
+                "input_tokens": usage.get("prompt_tokens"),
+                "output_tokens": usage.get("completion_tokens"),
+            }
+        )
         return plan
-    except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):
+    except (
+        TimeoutError,
+        AttributeError,
+        httpx.HTTPError,
+        ValueError,
+        TypeError,
+        KeyError,
+        IndexError,
+    ):
         await emit({"planner": "fallback", "usd": None})
         return Intent()

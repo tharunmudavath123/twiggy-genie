@@ -204,6 +204,97 @@ class CommerceTests(unittest.TestCase):
 
         asyncio.run(run())
 
+    def test_price_change(self):
+        add_to_cart("D0001")
+        key = preview_order().confirmation_id
+        with patch.dict(D["D0001"], price=344):
+            with self.assertRaisesRegex(ValueError, "CART_CHANGED"):
+                place_order(key)
+
+    def test_aliases_and_location(self):
+        p = Profile(
+            city=" bangalore ",
+            diet="veg",
+            allergens=[" GroundNuts ", "TREE nuts", "Milk", "eggs"],
+        )
+        self.assertEqual(p.city, "Bengaluru")
+        self.assertEqual(p.allergens, ["dairy", "egg", "peanut", "tree_nut"])
+        self.login(lat=R["R001"]["lat"], lng=R["R001"]["lng"])
+        self.assertEqual(add_to_cart("D0001").eta_minutes, 10)
+
+    def test_unavailable_and_invalid(self):
+        self.login(diet="eggetarian")
+        for key, n in [("D0002", 1), ("D9999", 1), ("D0001", 0), ("D0001", -1)]:
+            with self.assertRaises(ValueError):
+                add_to_cart(key, n)
+        self.assertFalse(search_restaurants(max_eta=1).dishes)
+        self.assertFalse(search_restaurants(max_price=1).dishes)
+        with self.assertRaises(ValueError):
+            add_to_cart("D0001", max_eta=1)
+        add_to_cart("D0001")
+        key = preview_order().confirmation_id
+        with patch.dict(R["R001"], is_open=False):
+            for action in (preview_order, lambda: place_order(key)):
+                with self.assertRaisesRegex(ValueError, "CLOSED"):
+                    action()
+
+    def test_terminal(self):
+        add_to_cart("D0001")
+        receipt = place_order(preview_order().confirmation_id)
+        cancelled = cancel_order(receipt.order_id)
+        with patch("commerce.time.time", return_value=receipt.events[0].at + 600):
+            self.assertEqual(track_order().events, cancelled.events)
+
+    def test_auth_and_revision(self):
+        from app import app
+        from fastapi.testclient import TestClient
+
+        with TestClient(app) as client:
+            creds = {"email": "new@example.org", "password": "test-only-string"}
+            profile = dict(city="Pune", diet="unsupported")
+            self.assertEqual(
+                client.post("/api/eval/token", json=profile).status_code, 422
+            )
+            profile.update(city="Bengaluru", diet="veg")
+
+            def login(route, **extra):
+                return {
+                    "Authorization": "Bearer "
+                    + client.post("/api/" + route, json=creds | extra).json()["token"]
+                }
+
+            h = login("signup", profile=profile)
+            self.assertEqual(client.post("/api/logout", headers=h).status_code, 200)
+            self.assertEqual(client.get("/api/profile", headers=h).status_code, 401)
+            h = login("login")
+
+            def tool(name, **args):
+                return client.post("/api/tools/" + name, headers=h, json=args)
+
+            self.assertEqual(tool("add_to_cart", dish_id="D0001").json()["total"], 343)
+            key = tool("preview_order").json()["confirmation_id"]
+            client.put("/api/profile", headers=h, json=profile | {"budget": 200})
+            self.assertEqual(tool("place_order", confirmation_id=key).status_code, 400)
+            self.assertEqual(tool("view_cart").json()["total"], 0)
+
+    def test_ambiguous_and_limit(self):
+        import commerce
+        from agent import respond
+
+        async def call(name, **args):
+            return getattr(commerce, name)(**args).model_dump()
+
+        state = {}
+
+        def say(text):
+            return asyncio.run(respond(text, call, state, None))
+
+        self.assertIn("?", say("make it two"))
+        say("add D0001")
+        self.assertIn("limit", say("make it two under 500"))
+        self.assertEqual(view_cart().total, 343)
+        self.assertIn("?", say("yes"))
+
 
 if __name__ == "__main__":
     unittest.main()

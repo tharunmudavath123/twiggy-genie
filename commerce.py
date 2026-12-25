@@ -24,6 +24,23 @@ R = {
     for r in read("restaurants")
 }
 D = {d["id"]: d for d in read("dishes")}
+if (
+    set(R) != {f"R{i:03}" for i in range(1, 121)}
+    or set(D) != {f"D{i:04}" for i in range(1, 3001)}
+    or any(sum(d["restaurant_id"] == i for d in D.values()) != 25 for i in R)
+    or any(
+        type(d["price"]) is not int
+        or d["price"] <= 0
+        or d["veg_type"] not in {"veg", "egg", "nonveg"}
+        for d in D.values()
+    )
+):
+    raise RuntimeError("Invalid challenge catalogue")
+SPEED = float(os.getenv("TRAVEL_KMH", "20"))
+STEP = float(os.getenv("STEP_SECONDS", "12"))
+TTL = int(os.getenv("PREVIEW_SECONDS", "300"))
+if min(SPEED, STEP, TTL) <= 0:
+    raise RuntimeError("Positive timing parameters required")
 cities = {r["city"] for r in R.values()}
 centers = {
     c: tuple(
@@ -38,6 +55,19 @@ dietType = Literal["veg", "jain", "eggetarian", "nonveg"]
 
 def normalize(values):
     names = {
+        "groundnut": "peanut",
+        "groundnuts": "peanut",
+        "moongfali": "peanut",
+        "soybean": "soy",
+        "soybeans": "soy",
+        "cashew": "tree_nut",
+        "cashews": "tree_nut",
+        "almond": "tree_nut",
+        "almonds": "tree_nut",
+        "shrimp": "shellfish",
+        "prawns": "shellfish",
+        "prawn": "shellfish",
+        "wheat": "gluten",
         "peanuts": "peanut",
         "tree_nuts": "tree_nut",
         "milk": "dairy",
@@ -47,7 +77,7 @@ def normalize(values):
     }
     out = set()
     for name in values:
-        key = name.strip().lower().replace(" ", "_").replace("-", "_")
+        key = "_".join(name.lower().split()).replace("-", "_")
         key = names.get(key, key)
         if key in ("nut", "nuts"):
             out.update(["tree_nut", "peanut"])
@@ -74,6 +104,14 @@ class Profile(BaseModel):
     address: str = Field("City centre", min_length=1, max_length=240)
     lat: float | None = Field(None, ge=-90, le=90)
     lng: float | None = Field(None, ge=-180, le=180)
+
+    @field_validator("city")
+    @classmethod
+    def canonical(cls, v):
+        x = v.strip().title()
+        return {"Bangalore": "Bengaluru", "Bombay": "Mumbai", "New Delhi": "Delhi"}.get(
+            x, x
+        )
 
     @field_validator("allergens")
     @classmethod
@@ -103,6 +141,7 @@ def nonce():
 @contextmanager
 def db():
     con = sqlite3.connect(os.getenv("DB", "twiggy.db"), timeout=8)
+    con.execute("PRAGMA foreign_keys=ON")
     con.row_factory = sqlite3.Row
     try:
         with con:
@@ -118,8 +157,14 @@ with db() as c:
  CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,user INTEGER,expires REAL);
  CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,user INTEGER,receipt TEXT,created REAL,cancelled INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS invites(owner INTEGER PRIMARY KEY, hash TEXT UNIQUE, restaurant TEXT, expires REAL);
+ CREATE TABLE IF NOT EXISTS contributions(invite TEXT, guest INTEGER REFERENCES users(id),dish TEXT,PRIMARY KEY(invite,guest,dish));
+ CREATE TABLE IF NOT EXISTS events(order_id TEXT REFERENCES orders(id),status TEXT,at REAL,PRIMARY KEY(order_id,status));
+ CREATE INDEX IF NOT EXISTS active_orders ON orders(cancelled,created);
  CREATE INDEX IF NOT EXISTS recent ON orders(user,created);
  """)
+
+    if "binding" not in {r[1] for r in c.execute("PRAGMA table_info(users)")}:
+        c.execute("ALTER TABLE users ADD COLUMN binding TEXT")
 
 
 def account(c):
@@ -138,9 +183,19 @@ def safe(d, diet, avoid):
 def dish(d, p):
     r = R[d["restaurant_id"]]
     a, b = centers[p.city] if p.lat is None else (p.lat, p.lng)
-    km = 111.2 * math.hypot(a - r["lat"], (b - r["lng"]) * math.cos(math.radians(a)))
+    lat, lon, x, y = map(math.radians, (a, b, r["lat"], r["lng"]))
+    h = (
+        math.sin((x - lat) / 2) ** 2
+        + math.cos(lat) * math.cos(x) * math.sin((y - lon) / 2) ** 2
+    )
+    km = 12742 * math.asin(math.sqrt(min(1, h)))
+    travel = math.ceil(km * 60 / SPEED)
     return dict(
-        d, restaurant=r["name"], eta_minutes=d["prep_minutes"] + math.ceil(km * 3)
+        d,
+        restaurant=r["name"],
+        distance_km=round(km, 3),
+        travel_minutes=travel,
+        eta_minutes=d["prep_minutes"] + travel,
     )
 
 
@@ -154,6 +209,8 @@ class Dish(BaseModel):
     jain_friendly: bool
     allergens: list[str]
     spice_level: int
+    distance_km: float = 0
+    travel_minutes: int = 0
     prep_minutes: int
     eta_minutes: int
     rating: float
@@ -178,6 +235,12 @@ class Line(Dish):
 
 
 class Cart(BaseModel):
+    checks: dict[str, bool] = {}
+    location_basis: str = "city centroid"
+    address: str = ""
+    city: str = ""
+    fees: int = 0
+
     budget: int = 500
     items: list[Line]
     total: int
@@ -188,7 +251,13 @@ class Cart(BaseModel):
     requires_second_confirmation: bool = False
 
 
+class Event(BaseModel):
+    status: str
+    at: float
+
+
 class Order(BaseModel):
+    events: list[Event] = []
     order_id: str
     status: str
     cart: Cart
@@ -225,10 +294,17 @@ def search_restaurants(
     exclude_allergens: list[str] | None = None,
     restaurant_id: str = "",
     limit: int = 30,
+    min_price: int = 0,
+    city: str = "",
+    jain_friendly: bool = False,
 ) -> Results:
     """Open local matches. Filters only tighten profile. max_eta in minutes, min_rating for restaurant, max_price per dish. Query matches a dish or restaurant."""
     with db() as c:
         _, p, _ = account(c)
+    if city and Profile.canonical(city) != p.city:
+        return Results(restaurants=[], dishes=[])
+    if jain_friendly:
+        diet = "jain"
     avoid = normalize(exclude_allergens or [])
     rs = {
         i: r
@@ -252,7 +328,9 @@ def search_restaurants(
         if not safe(d, p.diet, p.allergens) or not safe(d, diet, avoid):
             continue
         if (
-            d["price"] > min(p.budget, max_price if max_price is not None else p.budget)
+            d["price"] < min_price
+            or d["price"]
+            > min(p.budget, max_price if max_price is not None else p.budget)
             or not min_spice <= d["spice_level"] <= max_spice
         ):
             continue
@@ -289,21 +367,35 @@ def quote(cart, p, rev):
     for i, n in cart.items():
         d = D.get(i)
         if not d or not 1 <= n <= 99:
-            raise ValueError("Unknown dish or quantity outside 1–99.")
+            raise ValueError(
+                "UNKNOWN_DISH: Unknown dish."
+                if not d
+                else "INVALID_QUANTITY: Use 1–99."
+            )
         r = R[d["restaurant_id"]]
         if r["city"] != p.city or not r["is_open"]:
-            raise ValueError("Restaurant closed or outside your city.")
+            raise ValueError(
+                "RESTAURANT_CLOSED: Restaurant closed or outside your city."
+            )
         if not safe(d, p.diet, p.allergens):
-            raise ValueError("Diet or allergen conflict.")
+            if set(d["allergens"]) & set(p.allergens):
+                raise ValueError("ALLERGEN_CONFLICT: Listed allergen conflict.")
+            raise ValueError("DIET_VIOLATION: Diet conflict.")
         items.append(dict(dish(d, p), quantity=n))
     if len({x["restaurant_id"] for x in items}) > 1:
         raise ValueError("One restaurant per cart. Clear the cart first.")
     total = sum(x["price"] * x["quantity"] for x in items)
     if total > p.budget:
         raise ValueError(
-            f"₹{total} exceeds your ₹{p.budget} budget. Reduce the quantity or change your profile."
+            f"BUDGET_EXCEEDED: ₹{total} exceeds your ₹{p.budget} budget. Reduce the quantity or change your profile."
         )
     return Cart(
+        checks={"diet": True, "listed_allergens": True, "budget": True, "open": True}
+        if items
+        else {},
+        location_basis="city centroid" if p.lat is None else "provided coordinates",
+        address=p.address,
+        city=p.city,
         budget=p.budget,
         items=items,
         total=total,
@@ -327,26 +419,29 @@ def add_to_cart(
     quantity: int = 1,
     mode: Literal["add", "set", "replace", "clear"] = "add",
     replace_id: str = "",
+    max_eta: int | None = None,
     revision: int | None = None,
 ) -> Cart:
     """Add units, set absolute quantity (0 removes), replace replace_id, or clear with empty dish_id. Invalidates previews."""
     with db() as c:
         row, p, cart = account(c)
         if revision is not None and revision != row["revision"]:
-            raise ValueError("Cart changed. Review it again.")
+            raise ValueError("CART_CHANGED: Cart changed. Review it again.")
         if mode == "clear":
             cart = {}
         elif mode == "set" and quantity == 0:
             cart.pop(dish_id, None)
         else:
             if quantity <= 0:
-                raise ValueError("Positive quantity required.")
+                raise ValueError("INVALID_QUANTITY: Positive quantity required.")
             if mode == "replace":
                 if replace_id not in cart:
                     raise ValueError("Missing item.")
                 del cart[replace_id]
             cart[dish_id] = quantity + (0 if mode == "set" else cart.get(dish_id, 0))
         result = quote(cart, p, row["revision"] + 1)
+        if max_eta is not None and result.eta_minutes > max_eta:
+            raise ValueError("ETA_EXCEEDED: Delivery estimate exceeds your time limit.")
         c.execute(
             "UPDATE users SET cart=?,revision=revision+1,ticket=NULL,stage=0 WHERE id=?",
             (json.dumps(cart), uid.get()),
@@ -366,18 +461,20 @@ def preview_order(
         if not cart:
             raise ValueError("Cart is empty.")
         if revision is not None and row["revision"] != revision:
-            raise ValueError("Cart changed.")
+            raise ValueError("CART_CHANGED: Cart changed.")
         result = quote(cart, p, row["revision"])
+        binding = signature(p, result)
         if previous_confirmation_id:
-            validate(row, previous_confirmation_id)
+            validate(row, previous_confirmation_id, binding)
             if row["stage"] != 1:
                 raise ValueError("No second preview pending.")
             result.requires_second_confirmation = False
         result.confirmation_id = nonce()
-        result.expires_at = time.time() + 180
+        result.expires_at = time.time() + TTL
         c.execute(
-            "UPDATE users SET ticket=?,expires=?,stage=? WHERE id=?",
+            "UPDATE users SET binding=?,ticket=?,expires=?,stage=? WHERE id=?",
             (
+                binding,
                 digest(result.confirmation_id),
                 result.expires_at,
                 1 if result.requires_second_confirmation else 2,
@@ -387,23 +484,36 @@ def preview_order(
         return result
 
 
-def validate(row, key):
+def signature(p, cart):
+    return digest(p.model_dump_json() + cart.model_dump_json())
+
+
+def validate(row, key, binding):
+    if not key:
+        raise ValueError("CONFIRMATION_REQUIRED: Preview first.")
+    if row["ticket"] == digest(key) and row["expires"] <= time.time():
+        raise ValueError("CONFIRMATION_EXPIRED: Preview expired.")
+    if binding != row["binding"]:
+        raise ValueError("CART_CHANGED: Preview again.")
     if not key or row["ticket"] != digest(key) or row["expires"] <= time.time():
-        raise ValueError("Invalid or expired confirmation. Preview again.")
+        raise ValueError(
+            "CONFIRMATION_REQUIRED: Invalid or expired confirmation. Preview again."
+        )
 
 
 @mcp.tool()
-def place_order(confirmation_id: str) -> Order:
-    """Only after explicit approval of the latest final preview. Single-use, expires in 180 seconds."""
+def place_order(confirmation_id: str = "") -> Order:
+    """Only after explicit approval of the latest final preview. Single-use, expires at expires_at."""
     with db() as c:
         row, p, cart = account(c)
-        validate(row, confirmation_id)
+        current = quote(cart, p, row["revision"])
+        validate(row, confirmation_id, signature(p, current))
         if row["stage"] != 2 or not cart:
-            raise ValueError("Second confirmation required.")
+            raise ValueError("CONFIRMATION_REQUIRED: Second confirmation required.")
         receipt = Order(
             order_id=nonce()[:16],
             status="PLACED",
-            cart=quote(cart, p, row["revision"]),
+            cart=current,
             address=p.address,
             city=p.city,
         )
@@ -416,7 +526,45 @@ def place_order(confirmation_id: str) -> Order:
             (uid.get(),),
         )
         c.execute("DELETE FROM invites WHERE owner=?", (uid.get(),))
+        receipt.events = advance(
+            c,
+            c.execute(
+                "SELECT * FROM orders WHERE id=?", (receipt.order_id,)
+            ).fetchone(),
+        )
         return receipt
+
+
+STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
+
+
+def advance(c, row):
+    now = time.time()
+
+    def record(status, at):
+        c.execute("INSERT OR IGNORE INTO events VALUES(?,?,?)", (row["id"], status, at))
+
+    if row["cancelled"]:
+        record("CANCELLED", now)
+    else:
+        for i, status in enumerate(STAGES):
+            at = row["created"] + i * STEP
+            if i == 0 or now >= at:
+                record(status, at)
+    return [
+        Event(**dict(e))
+        for e in c.execute(
+            "SELECT status,at FROM events WHERE order_id=? ORDER BY rowid", (row["id"],)
+        )
+    ]
+
+
+def tick():
+    with db() as c:
+        for row in c.execute(
+            "SELECT * FROM orders o WHERE cancelled=0 AND NOT EXISTS (SELECT 1 FROM events WHERE order_id=o.id AND status='DELIVERED')"
+        ):
+            advance(c, row)
 
 
 def lifecycle(order_id, cancel=False):
@@ -428,18 +576,14 @@ def lifecycle(order_id, cancel=False):
         if not row:
             raise ValueError("No matching order.")
         o = Order.model_validate_json(row["receipt"])
-        step = max(0, min(4, int((time.time() - row["created"]) / 12)))
-        if cancel and step >= 2 and not row["cancelled"]:
-            raise ValueError("Preparation has started.")
-        if cancel:
+        o.events = advance(c, row)
+        o.status = o.events[-1].status
+        if cancel and not row["cancelled"]:
+            if o.status not in STAGES[:2]:
+                raise ValueError("Preparation has started.")
             c.execute("UPDATE orders SET cancelled=1 WHERE id=?", (o.order_id,))
-        o.status = (
-            "CANCELLED"
-            if cancel or row["cancelled"]
-            else ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"][
-                step
-            ]
-        )
+            o.events = advance(c, dict(row) | {"cancelled": 1})
+            o.status = "CANCELLED"
         return o
 
 

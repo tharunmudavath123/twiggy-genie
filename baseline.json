@@ -1,0 +1,492 @@
+{
+  "summary": {
+    "tasks": 40,
+    "passed": 36,
+    "constraint_violations": 0,
+    "average_calls": 2.8,
+    "average_ms": 311.3,
+    "total_inference_usd": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 662,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 2,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 583,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 3,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 265,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 4,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 142,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 5,
+      "success": true,
+      "reason": "large-order warning",
+      "violations": [],
+      "ms": 320,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 6,
+      "success": true,
+      "reason": "unmatched restaurant clarification",
+      "violations": [],
+      "ms": 180,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 7,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 487,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 8,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 747,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 9,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 335,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 10,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 328,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 11,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 136,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 12,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 228,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 13,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 332,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 14,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 308,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 15,
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 324,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 16,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 389,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 17,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 226,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 18,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 119,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 19,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 264,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 20,
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 218,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 21,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 354,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 22,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 544,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 23,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 351,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 24,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 252,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 25,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 144,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 26,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 199,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 27,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 303,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 28,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 330,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 29,
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 380,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 30,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 351,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 31,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 258,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 32,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 125,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 33,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 229,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 34,
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 236,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 35,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 360,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 36,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 580,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 37,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 295,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 38,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 211,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 39,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 142,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    },
+    {
+      "id": 40,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 216,
+      "calls": 2,
+      "usd": 0,
+      "planner": [
+        "local"
+      ]
+    }
+  ]
+}

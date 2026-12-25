@@ -3,6 +3,9 @@ const money = (n) => "₹" + n.toLocaleString("en-IN");
 let token = sessionStorage.token,
   profile,
   cart,
+  cap,
+  etaLimit,
+  approvedRevision,
   speaking = false,
   busy = false,
   picks = [],
@@ -350,6 +353,41 @@ async function refresh() {
     $("preview").hidden = false;
   }
   cart = next;
+  const shield = $("shield");
+  shield.hidden = !cart.items.length;
+  shield.replaceChildren();
+  if (cart.items.length) {
+    node(shield, "strong", "Genie Safety Shield");
+    const budget = Math.min(cart.budget, cap ?? cart.budget);
+    for (const [key, label] of Object.entries({
+      diet: "Diet matches",
+      listed_allergens: "No listed conflicts",
+      open: "Restaurant open",
+      budget: money(cart.total) + " of " + money(budget),
+    })) {
+      const ok = cart.checks[key] && (key !== "budget" || cart.total <= budget);
+      node(shield, "small", (ok ? "✓ " : "! ") + label, ok ? "" : "blocked");
+    }
+    const ok = etaLimit == null || cart.eta_minutes <= etaLimit;
+    node(
+      shield,
+      "small",
+      (ok ? "✓ " : "! ") +
+        cart.eta_minutes +
+        " min est. · " +
+        cart.location_basis +
+        (etaLimit ? " · " + etaLimit + " min limit" : ""),
+      ok ? "" : "blocked",
+    );
+    node(
+      shield,
+      "small",
+      approvedRevision === cart.revision
+        ? "Awaiting your confirmation"
+        : "Review required",
+    );
+    node(shield, "small", "Menu labels only. Cross-contact unknown.");
+  }
   const list = $("items");
   list.replaceChildren();
   $("count").textContent = cart.items.reduce((s, x) => s + x.quantity, 0);
@@ -423,7 +461,9 @@ async function send(text, label = text) {
   $("preview").hidden = false;
   document.querySelector(".desk").classList.add("active");
   chatLine(label, "me");
-  let trace = node($("thread"), "small", ""),
+  let trace = node($("thread"), "details", "", "trace"),
+    heading = node(trace, "summary", "Checking cart…"),
+    previewed = false,
     answer = chatLine(""),
     calls = [];
   try {
@@ -432,17 +472,61 @@ async function send(text, label = text) {
       let e = JSON.parse(line);
       if (e.tool) {
         calls.push(e.tool.replaceAll("_", " "));
-        trace.textContent = calls.join(" → ");
+        heading.textContent = calls.at(-1) + " …";
+        node(trace, "small", calls.at(-1) + " " + JSON.stringify(e.input));
+      }
+      if (e.intent_chunks)
+        heading.textContent =
+          "Reading preferences · " + e.intent_chunks + " fragments";
+      if (e.finished) {
+        heading.textContent =
+          calls.length + " tool calls · " + (e.ok ? "Complete" : "Blocked");
+        node(
+          trace,
+          "small",
+          (e.ok ? "✓ " : "Blocked ") +
+            e.ms +
+            " ms · " +
+            JSON.stringify(e.output),
+        );
+      }
+      if (e.choice) {
+        const d = e.choice;
+        node(
+          trace.parentNode,
+          "small",
+          "★ " +
+            d.rating +
+            " · Spice " +
+            d.spice +
+            "/5 · " +
+            d.prep +
+            " min prep + " +
+            d.travel +
+            " min travel",
+        );
+        trace.parentNode.append(answer);
       }
       if (e.planner) {
         planner = e.planner === "model" ? "AI planner" : "Local fallback";
         statusLabel();
       }
-      if (e.text) answer.textContent += e.text;
+      if (e.text) {
+        answer.textContent += e.text;
+        previewed = e.preview;
+        etaLimit = e.eta_limit;
+        cap = e.cap;
+        approvedRevision = undefined;
+      }
       scroll();
     });
     await refresh();
-    const ready = answer.textContent.includes("Say yes") && cart.items.length;
+    const ready = previewed === cart.revision && cart.items.length;
+    if (ready) {
+      approvedRevision = cart.revision;
+      $("shield").children[6].textContent = "Awaiting your confirmation";
+    }
+    if (!calls.length) trace.remove();
     $("confirm").hidden = !ready;
     $("preview").hidden = !!ready;
     $("yes").textContent = answer.textContent.includes("review once")
@@ -498,12 +582,20 @@ $("mic").onclick = () => {
 function statusLabel() {
   $("status").textContent = planner + " · Demo delivery";
 }
-function track([id, s]) {
+function track([id, s, timeline = []]) {
   let p = $("tracking");
   p.hidden = false;
   p.replaceChildren();
   node(p, "h3", "Order " + id);
   node(p, "p", s.replaceAll("_", " "));
+  for (const e of timeline)
+    node(
+      p,
+      "small",
+      new Date(e.at * 1000).toLocaleTimeString() +
+        " · " +
+        e.status.replaceAll("_", " "),
+    );
   if (s !== "CANCELLED") {
     let bar = node(p, "progress");
     bar.max = 5;
@@ -554,4 +646,8 @@ async function start() {
   await suggestions();
   if (code) await join();
 }
+window.addEventListener("offline", () =>
+  error("Offline. Reconnect before ordering."),
+);
+window.addEventListener("online", () => refresh().catch(error));
 start().catch(error);

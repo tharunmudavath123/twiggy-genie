@@ -29,6 +29,14 @@ async def respond(message, call, state, emit):
         .replace("shakahari", "vegetarian")
     )
     t = re.sub(r"(?:₹\s*)?(\d+)\s*(?:rupaye |rs )?ke (?:andar|neeche)", r"under \1", t)
+    if re.search(r"\b(each|per (dish|item|person))\b", t) and re.search(r"\d", t):
+        state.pop("ticket", None)
+        return "What total budget should I use for the whole cart?"
+    limit = re.search(
+        r"(under|below|within|budget|up to|₹)\s*₹?\s*(\d+)(?!\d|\s*min)", t
+    )
+    if limit:
+        state["cap"] = int(limit[2]) - int(limit[1] in ("under", "below"))
     pending = state.pop("ticket", None)
 
     async def preview(cart, previous=""):
@@ -57,7 +65,7 @@ async def respond(message, call, state, emit):
             if q["requires_second_confirmation"]
             else "Say yes to place this order."
         )
-        return f"{q['items'][0]['restaurant']} · {summary(q)}. {note}"
+        return f"{q['items'][0]['restaurant']} · {summary(q)} estimated · {q['address']}, {q['city']} ({q['location_basis']}). {note}"
 
     if t in ("yes", "yes please", "confirm", "haan", "ha", "yes place it"):
         if not pending:
@@ -69,6 +77,13 @@ async def respond(message, call, state, emit):
         return "Order placed · " + o["order_id"] + " · " + summary(o["cart"])
     if t in ("no", "nahi", "stop"):
         return "No order placed. You can edit your cart."
+    if t.startswith("cancel") and t not in (
+        "cancel order",
+        "cancel my order",
+        "cancel latest order",
+        "cancel my latest order",
+    ):
+        return "Do you mean your latest placed order? Say ‘cancel order’ to cancel it."
     if t.startswith(("track", "where is", "cancel", "status")):
         o = await call("track_order")
         if t.startswith("cancel"):
@@ -77,7 +92,41 @@ async def respond(message, call, state, emit):
     cart = await call("view_cart")
     lines = cart["items"]
 
+    if t in ("something nice", "anything", "something", "food", "order food"):
+        return "Which dish or cuisine would you like?"
+    if limit and t.startswith(("keep ", "budget ", "set budget", "change budget")):
+        if cart["total"] > state["cap"]:
+            return "Your cart exceeds this limit. Which item should I remove?"
+        return f"I’ll keep the cart within ₹{min(cart['budget'], state['cap'])}. What would you like?"
+
     async def edit(**kwargs):
+        mode = kwargs.get("mode", "add")
+        if mode != "clear":
+            candidate = {x["id"]: x["quantity"] for x in lines}
+            if mode == "replace":
+                candidate.pop(kwargs["replace_id"], None)
+            key = kwargs["dish_id"]
+            candidate[key] = kwargs.get("quantity", 1) + (
+                0 if mode == "set" else candidate.get(key, 0)
+            )
+            active = state.get("filters", {})
+            if sum(D[k]["price"] * n for k, n in candidate.items()) > state.get(
+                "cap", 100000
+            ):
+                return "That exceeds your requested budget. Choose fewer servings?"
+            for k, n in candidate.items():
+                if n and (
+                    not safe(
+                        D[k],
+                        active.get("diet", "nonveg"),
+                        active.get("exclude_allergens", []),
+                    )
+                    or active.get("veg")
+                    and D[k]["veg_type"] != "veg"
+                ):
+                    return "This dish conflicts with your food restrictions. Try another dish?"
+            kwargs["max_eta"] = active.get("max_eta")
+
         result = await call("add_to_cart", revision=cart["revision"], **kwargs)
         return await preview(result)
 
@@ -111,7 +160,10 @@ async def respond(message, call, state, emit):
             return "That conflicts with your latest request. Clear the cart to start again."
         return await edit(dish_id=item["id"])
     if "usual" in t or "reorder" in t:
-        o = await call("track_order")
+        try:
+            o = await call("track_order")
+        except ValueError:
+            return "No previous order found. Which dish would you like?"
         if lines or len(o["cart"]["items"]) != 1 or o["status"] == "CANCELLED":
             return "Which dish should I add from your last order?"
         x = o["cart"]["items"][0]
@@ -276,7 +328,10 @@ async def respond(message, call, state, emit):
             "",
         )
     if not query and not cuisine and not rest and not swap:
-        if plan.clarify:
+        broad = re.search(
+            r"\b(lunch|dinner|breakfast|jain|spicy|mild|vegetarian|teekha|tikha)\b", t
+        )
+        if plan.clarify and not broad:
             return "What dish or cuisine sounds good to you?"
         # A model may echo broad preferences as a literal dish name.
         # Keep explicit dish words and apply restrictions via typed filters.
@@ -287,6 +342,10 @@ async def respond(message, call, state, emit):
         )
         query = " ".join(query.split())
         cuisine = plan.cuisine
+        if broad and (plan.clarify or query not in t):
+            query = ""
+            if cuisine.lower() not in t:
+                cuisine = ""
     if not (
         rest
         or cuisine
@@ -314,6 +373,18 @@ async def respond(message, call, state, emit):
             return f"No local match for {n} servings within your ₹{cap} budget. Orders above ₹2,000 require two approvals. Would you like fewer servings or another dish?"
         return "No matching dish fits your city, food restrictions and limits. Would you like another dish?"
     x = result["dishes"][0]
+    if emit:
+        await emit(
+            {
+                "choice": {
+                    "name": x["name"],
+                    "rating": x["rating"],
+                    "travel": x["travel_minutes"],
+                    "prep": x["prep_minutes"],
+                    "spice": x["spice_level"],
+                }
+            }
+        )
     return await edit(
         dish_id=x["id"],
         quantity=n,

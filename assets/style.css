@@ -531,5 +531,52 @@ progress {
     max-height: 100%;
   }
 }
-.row.meta {display:flex;gap:6px}
-.hero img {max-height:100%;object-fit:contain;object-position:bottom right}
+.row.meta {
+  display: flex;
+  gap: 6px;
+}
+.hero img {
+  max-height: 100%;
+  object-fit: contain;
+  object-position: bottom right;
+}
+#shield {
+  background: #edf6ef;
+  color: #17553b;
+  border: 1px solid #cee4d5;
+  border-radius: 16px;
+  padding: 14px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+#shield small,
+.trace small,
+#tracking small {
+  display: block;
+  margin-top: 5px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+#shield .blocked {
+  color: #9b310a;
+}
+.trace {
+  font-size: 13px;
+  color: #525952;
+  cursor: pointer;
+  margin: 10px 0;
+}
+.trace small {
+  font: 12px monospace;
+}
+button:focus-visible {
+  outline: 3px solid #236556;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

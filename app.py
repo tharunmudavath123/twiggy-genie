@@ -1,4 +1,6 @@
 import asyncio
+import logging
+from commerce import tick, D, R
 import hashlib
 import json
 import os
@@ -30,6 +32,9 @@ async def lifespan(app):
             with db() as c:
                 c.execute("DELETE FROM sessions WHERE expires<=?", (time.time(),))
                 c.execute("DELETE FROM invites WHERE expires<=?", (time.time(),))
+                c.execute(
+                    "DELETE FROM contributions WHERE invite NOT IN (SELECT hash FROM invites)"
+                )
                 active = {r[0] for r in c.execute("SELECT hash FROM sessions")}
             for k in list(locks):
                 if k not in active and not locks[k].locked():
@@ -37,11 +42,18 @@ async def lifespan(app):
                     locks.pop(k, None)
             await asyncio.sleep(300)
 
+    async def simulate():
+        while True:
+            await asyncio.to_thread(tick)
+            await asyncio.sleep(1)
+
     async with mcp.session_manager.run():
+        clock = asyncio.create_task(simulate())
         task = asyncio.create_task(cleanup())
         try:
             yield
         finally:
+            clock.cancel()
             task.cancel()
 
 
@@ -149,7 +161,19 @@ async def commerce_api(name: str, args: dict):
         _, structured = await mcp.call_tool(name, args)
         return structured
     except Exception as e:
-        raise HTTPException(400, str(e))
+        message = str(e).split(": ", 1)[-1]
+        code = message.partition(":")[0]
+        if not code.isupper() or len(code) > 40:
+            code = "INVALID_REQUEST"
+        return JSONResponse(
+            {
+                "code": code,
+                "detail": message
+                if code != "INVALID_REQUEST"
+                else "Check the tool and its arguments.",
+            },
+            400,
+        )
 
 
 class Message(BaseModel):
@@ -180,8 +204,47 @@ async def chat(msg: Message, request: Request):
                             await session.initialize()
 
                             async def call(name, **args):
-                                await queue.put({"tool": name})
+                                started = time.monotonic()
+                                public = {
+                                    k: v
+                                    for k, v in args.items()
+                                    if k
+                                    in {
+                                        "dish_id",
+                                        "quantity",
+                                        "mode",
+                                        "max_price",
+                                        "max_eta",
+                                        "min_spice",
+                                        "revision",
+                                        "restaurant_id",
+                                    }
+                                }
+                                await queue.put({"tool": name, "input": public})
                                 r = await session.call_tool(name, args)
+                                data = r.structuredContent or {}
+                                evidence = {
+                                    k: data[k]
+                                    for k in (
+                                        "total",
+                                        "status",
+                                        "eta_minutes",
+                                        "revision",
+                                        "checks",
+                                        "requires_second_confirmation",
+                                    )
+                                    if k in data
+                                }
+                                if "dishes" in data:
+                                    evidence["matches_returned"] = len(data["dishes"])
+                                event = {
+                                    "finished": name,
+                                    "ok": not r.isError,
+                                    "ms": round((time.monotonic() - started) * 1000),
+                                    "output": evidence,
+                                }
+                                await queue.put(event)
+                                logging.info(json.dumps(event))
                                 if r.isError:
                                     raise ValueError(
                                         r.content[0].text.split(": ", 1)[-1]
@@ -192,12 +255,15 @@ async def chat(msg: Message, request: Request):
                                 reply = await respond(msg.text, call, state, queue.put)
                             except ValueError as e:
                                 reply = str(e)
-                for word in reply.split(" "):
-                    await queue.put({"text": word + " "})
-                    await asyncio.sleep(0.009)
+                await queue.put(
+                    {
+                        "text": reply,
+                        "preview": (state.get("ticket") or {}).get("revision"),
+                        "eta_limit": state.get("filters", {}).get("max_eta"),
+                        "cap": state.get("cap"),
+                    }
+                )
             except Exception:
-                import logging
-
                 logging.exception("MCP session failed")
                 await queue.put(
                     {"text": "Tool connection failed. Please review your cart."}
@@ -236,7 +302,11 @@ async def events(request: Request):
                 o = track_order()
                 if (o.order_id, o.status) != last:
                     last = o.order_id, o.status
-                    yield "data: " + json.dumps(last) + "\n\n"
+                    yield (
+                        "data: "
+                        + json.dumps([*last, [e.model_dump() for e in o.events]])
+                        + "\n\n"
+                    )
             except ValueError:
                 pass
             yield ": heartbeat\n\n"
@@ -247,6 +317,13 @@ async def events(request: Request):
 
 app.include_router(router)
 app.mount("/assets", StaticFiles(directory="assets"), name="assets")
+
+
+@app.get("/readyz")
+def ready():
+    with db() as c:
+        c.execute("SELECT 1 FROM events LIMIT 1")
+    return {"restaurants": len(R), "dishes": len(D), "release": "guarded-2"}
 
 
 @app.get("/healthz")
@@ -317,6 +394,7 @@ class Auth:
             or scope["path"]
             in (
                 "/healthz",
+                "/readyz",
                 "/",
                 "/api/signup",
                 "/api/login",
@@ -335,14 +413,36 @@ class Auth:
             ).fetchone()
         if not row:
             return await JSONResponse(
-                {"detail": "Bearer token required"},
+                {"code": "UNAUTHORIZED", "detail": "Bearer token required"},
                 401,
                 headers={"WWW-Authenticate": "Bearer"},
             )(scope, receive, send)
         reset = uid.set(row[0])
         scope.setdefault("state", {})["token"] = token
+        started = time.monotonic()
+        trace = secrets.token_hex(8)
+
+        async def traced(message):
+            if message["type"] == "http.response.start":
+                message.setdefault("headers", []).append(
+                    (b"x-request-id", trace.encode())
+                )
+                logging.info(
+                    json.dumps(
+                        {
+                            "trace": trace,
+                            "route": scope["path"]
+                            if scope["path"] in ("/mcp", "/api/chat", "/api/events")
+                            else "api",
+                            "status": message["status"],
+                            "headers_ms": round(1000 * (time.monotonic() - started)),
+                        }
+                    )
+                )
+            await send(message)
+
         try:
-            await self.inner(scope, receive, send)
+            await self.inner(scope, receive, traced)
         finally:
             uid.reset(reset)
 

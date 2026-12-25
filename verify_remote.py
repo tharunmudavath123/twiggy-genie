@@ -1,4 +1,4 @@
-"""Read-only MCP probe after creating a fresh disposable evaluation user."""
+"""Simulated purchase and cancellation after creating a fresh disposable evaluation user."""
 
 import asyncio, sys
 import httpx
@@ -7,7 +7,9 @@ from mcp.client.streamable_http import streamable_http_client
 
 
 async def probe(base):
-    async with httpx.AsyncClient(timeout=90, trust_env=False) as client:
+    async with httpx.AsyncClient(
+        timeout=90, trust_env=base.startswith("https")
+    ) as client:
         assert (await client.get(base + "/healthz")).raise_for_status().json()[
             "status"
         ] == "ok"
@@ -36,7 +38,36 @@ async def probe(base):
                 assert len(tools) == 8 and all(t.outputSchema for t in tools)
                 r = await session.call_tool("get_menu", {"restaurant_id": "R001"})
                 assert any(x["id"] == "D0001" for x in r.structuredContent["dishes"])
-                print("Verified health, auth, all eight schemas and the R001 menu.")
+
+                async def tool(name, **args):
+                    result = await session.call_tool(name, args)
+                    assert not result.isError, name
+                    return result.structuredContent
+
+                assert (
+                    await tool(
+                        "search_restaurants", min_spice=4, max_price=300, max_eta=30
+                    )
+                )["dishes"]
+                assert (await tool("add_to_cart", dish_id="D0001"))["total"] == 343
+                assert (await tool("view_cart"))["total"] == 343
+                assert (await session.call_tool("place_order", {})).isError
+                q = await tool("preview_order")
+                assert q["total"] == 343
+                receipt = await tool(
+                    "place_order", confirmation_id=q["confirmation_id"]
+                )
+                args = {"order_id": receipt["order_id"]}
+                assert (await tool("track_order", **args))["cart"]["total"] == 343
+                assert (await tool("cancel_order", **args))["status"] == "CANCELLED"
+                assert (
+                    await session.call_tool(
+                        "place_order", {"confirmation_id": q["confirmation_id"]}
+                    )
+                ).isError
+                print(
+                    "PASS health, bearer, discovery, eight tools, simulated checkout, cancellation and replay rejection"
+                )
 
 
 if __name__ == "__main__":

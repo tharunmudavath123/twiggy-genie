@@ -64,6 +64,13 @@ def contribute(data: Contribution):
         if data.dish_id:
             if not any(d["id"] == data.dish_id for d in allowed):
                 raise HTTPException(400, "This dish is unavailable.")
+            if not c.execute(
+                "INSERT OR IGNORE INTO contributions VALUES(?,?,?)",
+                (entry["hash"], uid.get(), data.dish_id),
+            ).rowcount:
+                raise HTTPException(
+                    409, "You already contributed this dish on this invitation."
+                )
             cart[data.dish_id] = cart.get(data.dish_id, 0) + 1
             try:
                 quote(cart, host, owner["revision"] + 1)
