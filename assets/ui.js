@@ -49,8 +49,12 @@ function error(e) {
   $("notice").textContent = message;
   timeout = setTimeout(() => ($("notice").hidden = true), 5000);
 }
-async function api(path, body, method = body ? "POST" : "GET") {
+async function api(path, body, method = body ? "POST" : "GET", signal) {
   const r = await fetch("/api/" + path, {
+    signal:
+      path === "events"
+        ? undefined
+        : signal || AbortSignal.timeout?.(path === "chat" ? 30000 : 20000),
     method,
     headers: {
       Authorization: "Bearer " + token,
@@ -211,7 +215,7 @@ $("results").onclick = async () => {
     node(
       p,
       "small",
-      "Recorded local run using the rule-based planner. Includes refusals and clarifications.",
+      "Recorded hosted benchmark with model and fallback counts. Includes refusals and clarifications.",
     );
   } catch (e) {
     error(e);
@@ -696,6 +700,7 @@ async function send(text, label = text) {
       (line) => {
         if (!line) return;
         let e = JSON.parse(line);
+        if (e.progress) heading.textContent = e.progress;
         if (e.tool) {
           calls.push(e.tool.replaceAll("_", " "));
           heading.textContent = calls.at(-1) + " …";
@@ -783,6 +788,7 @@ async function send(text, label = text) {
       $("shield").children[6].textContent = "Awaiting your confirmation";
     }
     if (!calls.length) trace.remove();
+    if (previewed != null && !ready) retire();
     $("confirm").hidden = !ready;
     $("preview").hidden = !!ready;
     $("yes").textContent = answer.textContent.includes("review once")
@@ -855,7 +861,12 @@ $("mic").onclick = () => {
     $("mic").classList.remove("listening");
     statusLabel();
   };
-  rec.start();
+  try {
+    rec.start();
+  } catch (e) {
+    recording = null;
+    error("Microphone unavailable. Type your request instead.");
+  }
 };
 function statusLabel() {
   $("status").textContent = planner + " · Demo delivery";
@@ -922,7 +933,11 @@ async function start() {
         budget: 500,
       })
     ).token;
-  profile = await api("profile");
+  const [current, initialCart] = await Promise.all([
+    api("profile"),
+    tool("view_cart"),
+  ]);
+  profile = current;
   if (innerWidth < 651) $("input").placeholder = "Ask Genie for a dish…";
   $("city").textContent = profile.city;
   $("account").textContent = sessionStorage.member ? "A" : "G";
@@ -933,7 +948,7 @@ async function start() {
   ])
     node($("prefs"), "span", value, "tag");
   statusLabel();
-  await refresh();
+  await refresh(initialCart);
   events();
   await Promise.all([suggestions(), discoverMore()]);
   rankTaste();

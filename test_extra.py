@@ -109,6 +109,145 @@ class Checks(unittest.TestCase):
         self.assertTrue(0 < c.view_cart().total < 300)
         self.assertGreaterEqual(c.view_cart().items[0].spice_level, 4)
 
+    def test_rank_and_select(self):
+        self.say("show options under 400")
+        rows = self.state["options"].copy()
+        self.assertEqual(len(rows), 3)
+        with patch(
+            "agent.extract", side_effect=AssertionError("Unexpected model call")
+        ):
+            for query, field, fn in [
+                ("Which one is cheapest?", "price", min),
+                ("Which is fastest?", "eta_minutes", min),
+                ("Which has the highest rating?", "rating", max),
+                ("ఏది త్వరగా వస్తుంది", "eta_minutes", min),
+                ("सबसे सस्ता कौन सा है", "price", min),
+            ]:
+                with patch.object(
+                    self, "call", side_effect=AssertionError("unexpected MCP call")
+                ):
+                    reply = self.say(query)
+                self.assertIn(fn(rows, key=lambda d: d[field])["name"], reply)
+                self.assertEqual(self.state["options"], rows)
+            reply = self.say("Compare the first and second options")
+            self.assertIn(rows[0]["name"], reply)
+            self.assertIn(rows[1]["name"], reply)
+            self.say("Add the third one.")
+            self.assertEqual(c.view_cart().items[0].id, rows[2]["id"])
+            self.assertIn(rows[2]["name"], self.say("Why did you recommend this?"))
+            self.say("don't order yet")
+            self.say("yes")
+            self.assertTrue(c.view_cart().items)
+            self.assertNotIn("ticket", self.state)
+
+    def test_change_cost_and_spice(self):
+        self.say("add D0001")
+        self.say("make it two without exceeding my budget")
+        self.assertEqual(c.view_cart().total, 343)
+        self.say("replace it with something cheaper")
+        cart = c.view_cart()
+        self.assertTrue(0 < cart.total < 343)
+        self.say("same as before but less spicy")
+        self.assertEqual(c.view_cart().revision, cart.revision)
+        if cart.items[0].spice_level > 1:
+            self.assertTrue(
+                all(
+                    x["spice_level"] < cart.items[0].spice_level
+                    for x in self.state["options"]
+                )
+            )
+
+    def test_other_shop(self):
+        self.say("show options")
+        old = self.state["options"][0]["restaurant_id"]
+        self.say("show alternatives from another restaurant")
+        self.assertTrue(self.state["options"])
+        self.assertTrue(all(x["restaurant_id"] != old for x in self.state["options"]))
+        self.assertFalse(c.view_cart().items)
+
+    def test_meal_variety(self):
+        from experience import course, discover
+
+        with c.db() as db:
+            p = c.account(db)[1]
+            results = optimize(p, {}, Meal(), preferences(db))
+        self.assertTrue(results)
+        self.assertEqual(len(set(x["signature"] for x in results)), len(results))
+        for plan in results:
+            self.assertTrue(
+                all(course(d) in ("breakfast", "main") for d in plan["items"])
+            )
+            self.assertEqual(plan["variety"], 2)
+        from types import SimpleNamespace
+
+        names = discover(SimpleNamespace(state=SimpleNamespace(token="demo")))[
+            "categories"
+        ].values()
+        self.assertEqual(len({n.split(" (")[0] for n in names}), len(names))
+
+    def test_provider_retry_and_dedup(self):
+        import planner
+
+        async def run():
+            hits = []
+
+            async def attempt(text, emit, url, model, *args):
+                hits.append(model)
+                if len(hits) == 1:
+                    response = httpx.Response(
+                        429,
+                        headers={"Retry-After": "45"},
+                        request=httpx.Request("POST", url),
+                    )
+                    response.raise_for_status()
+                return planner.Intent(query="idli"), dict(planner="model", usd=None)
+
+            with (
+                patch.dict(
+                    os.environ,
+                    LLM_URL="https://test.invalid",
+                    LLM_API_KEY="test",
+                    LLM_MODEL="a",
+                    LLM_SECONDARY_MODEL="b",
+                ),
+                patch("planner.attempt", attempt),
+            ):
+                await asyncio.gather(
+                    extract("request", self.emit), extract("request", self.emit)
+                )
+                self.assertEqual(hits, ["a", "b"])
+                self.assertEqual(sum(x["attempts"] for x in self.events), 2)
+                self.assertTrue(any(x.get("shared") for x in self.events))
+                self.assertEqual(self.events[0]["prior_errors"], ["http_429"])
+
+        asyncio.run(run())
+
+    def test_provider_retry_after_bound(self):
+
+        r = httpx.Response(
+            429,
+            headers={"Retry-After": "60"},
+            request=httpx.Request("POST", "https://test.invalid"),
+        )
+        with (
+            patch.dict(
+                os.environ,
+                LLM_URL="https://rate.invalid",
+                LLM_API_KEY="test",
+                LLM_SECONDARY_MODEL="",
+            ),
+            patch(
+                "planner.attempt",
+                side_effect=httpx.HTTPStatusError(
+                    "rate", request=r.request, response=r
+                ),
+            ) as provider,
+        ):
+            asyncio.run(extract("test", self.emit))
+            self.assertEqual(provider.call_count, 1)
+            self.assertEqual(self.events[-1]["reason"], "http_429")
+            self.assertEqual(self.events[-1]["planner"], "fallback")
+
     def test_timeout(self):
         with (
             patch.dict(os.environ, LLM_API_KEY="test"),

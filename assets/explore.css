@@ -556,3 +556,118 @@ nav {
   background-size: 200% 100%;
   animation: pulse 2s infinite;
 }
+/* Keep actions beside their result and reserve room for mobile browser controls. */
+.contextActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.contextActions button {
+  border-radius: 24px;
+  background: #fff2e8;
+  color: #96350b;
+  font-size: 13px;
+  padding: 8px 14px;
+}
+.planWhy {
+  display: block;
+  color: #59534d;
+  line-height: 1.5;
+  min-height: 3em;
+}
+.rail {
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.empty {
+  padding: 14px 0;
+  gap: 6px;
+}
+.empty svg {
+  height: 58px;
+  width: 62px;
+}
+#thread .bot {
+  white-space: pre-line;
+}
+#panel [aria-busy="true"]:empty {
+  height: 130px;
+  border-radius: 18px;
+  background: linear-gradient(100deg, #f1eee9, #fcf9f4, #f1eee9);
+  animation: pulse 1s infinite;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #8b3c12;
+  outline-offset: 3px;
+}
+@media (min-width: 851px) {
+  #side:has(.empty) {
+    overflow: visible;
+    max-height: none;
+    position: static;
+  }
+}
+@media (max-width: 850px) {
+  .active .footer {
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 3;
+  }
+  body:has(#input:focus) #dock,
+  body:has(#input:focus) .tabs {
+    display: none;
+  }
+  #composer input {
+    font-size: 16px;
+  }
+  .step button,
+  .contextActions button,
+  .tabs button,
+  .qty button,
+  #mic {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .options .row,
+  .meal .row {
+    flex-wrap: wrap;
+  }
+  .options .row > div:nth-child(2) {
+    min-width: 100px;
+    flex: 1;
+  }
+  #dock {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .receipt.liveTicket,
+  #tracking:not([hidden]),
+  .options {
+    animation: arrive 0.2s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
+.brand b span,
+button.link,
+.price button.add {
+  color: #b93c0b;
+}
+button.primary:not(:disabled) {
+  background: #c43e0b;
+  color: #fff;
+}
+button.primary:disabled {
+  color: #635f59;
+}
+#thread p:not(.me) {
+  white-space: pre-line;
+}

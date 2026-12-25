@@ -206,82 +206,92 @@ async def chat(msg: Message, request: Request):
                 state["taste"] = preferences(c)
             calls = 0
             try:
-                async with httpx.AsyncClient(
-                    transport=httpx.ASGITransport(app=app),
-                    headers={"Authorization": "Bearer " + request.state.token},
-                ) as client:
-                    async with streamable_http_client(
-                        "http://localhost:8000/mcp", http_client=client
-                    ) as (read, write, _):
-                        async with ClientSession(read, write) as session:
+                from contextlib import AsyncExitStack
+
+                async with AsyncExitStack() as stack:
+                    session = None
+
+                    async def call(name, **args):
+                        nonlocal calls, session
+                        if session is None:
+                            client = await stack.enter_async_context(
+                                httpx.AsyncClient(
+                                    transport=httpx.ASGITransport(app=app),
+                                    trust_env=False,
+                                    headers={
+                                        "Authorization": "Bearer " + request.state.token
+                                    },
+                                )
+                            )
+                            read, write, _ = await stack.enter_async_context(
+                                streamable_http_client(
+                                    "http://localhost:8000/mcp", http_client=client
+                                )
+                            )
+                            session = await stack.enter_async_context(
+                                ClientSession(read, write)
+                            )
                             await session.initialize()
+                        calls += 1
+                        if calls > 8:
+                            raise ValueError(
+                                "Too many steps. Please try a simpler request."
+                            )
+                        started = time.monotonic()
+                        public = {
+                            k: v
+                            for k, v in args.items()
+                            if k
+                            in {
+                                "dish_id",
+                                "quantity",
+                                "mode",
+                                "max_price",
+                                "max_eta",
+                                "min_spice",
+                                "revision",
+                                "restaurant_id",
+                            }
+                        }
+                        await queue.put({"tool": name, "input": public})
+                        r = await session.call_tool(name, args)
+                        data = r.structuredContent or {}
+                        evidence = {
+                            k: data[k]
+                            for k in (
+                                "total",
+                                "status",
+                                "eta_minutes",
+                                "revision",
+                                "checks",
+                                "requires_second_confirmation",
+                            )
+                            if k in data
+                        }
+                        if "dishes" in data:
+                            evidence["matches_returned"] = len(data["dishes"])
+                        event = {
+                            "finished": name,
+                            "ok": not r.isError,
+                            "ms": round((time.monotonic() - started) * 1000),
+                            "output": evidence,
+                        }
+                        await queue.put(event)
+                        logging.info(json.dumps(event))
+                        if r.isError:
+                            raise ValueError(r.content[0].text.split(": ", 1)[-1])
+                        return r.structuredContent
 
-                            async def call(name, **args):
-                                nonlocal calls
-                                calls += 1
-                                if calls > 8:
-                                    raise ValueError(
-                                        "Too many steps. Please try a simpler request."
-                                    )
-                                started = time.monotonic()
-                                public = {
-                                    k: v
-                                    for k, v in args.items()
-                                    if k
-                                    in {
-                                        "dish_id",
-                                        "quantity",
-                                        "mode",
-                                        "max_price",
-                                        "max_eta",
-                                        "min_spice",
-                                        "revision",
-                                        "restaurant_id",
-                                    }
-                                }
-                                await queue.put({"tool": name, "input": public})
-                                r = await session.call_tool(name, args)
-                                data = r.structuredContent or {}
-                                evidence = {
-                                    k: data[k]
-                                    for k in (
-                                        "total",
-                                        "status",
-                                        "eta_minutes",
-                                        "revision",
-                                        "checks",
-                                        "requires_second_confirmation",
-                                    )
-                                    if k in data
-                                }
-                                if "dishes" in data:
-                                    evidence["matches_returned"] = len(data["dishes"])
-                                event = {
-                                    "finished": name,
-                                    "ok": not r.isError,
-                                    "ms": round((time.monotonic() - started) * 1000),
-                                    "output": evidence,
-                                }
-                                await queue.put(event)
-                                logging.info(json.dumps(event))
-                                if r.isError:
-                                    raise ValueError(
-                                        r.content[0].text.split(": ", 1)[-1]
-                                    )
-                                return r.structuredContent
-
-                            try:
-                                if msg.approval and msg.approval != digest(
-                                    (state.get("ticket") or {}).get(
-                                        "confirmation_id", ""
-                                    )
-                                ):
-                                    raise ValueError(
-                                        "This approval is outdated. Review your cart again."
-                                    )
-                                reply = await respond(msg.text, call, state, queue.put)
-                            except ValueError as e:
-                                reply = str(e)
+                    try:
+                        if msg.approval and msg.approval != digest(
+                            (state.get("ticket") or {}).get("confirmation_id", "")
+                        ):
+                            raise ValueError(
+                                "This approval is outdated. Review your cart again."
+                            )
+                        reply = await respond(msg.text, call, state, queue.put)
+                    except ValueError as e:
+                        reply = str(e)
                 with db() as c:
                     row = c.execute(
                         "SELECT entries FROM transcript WHERE session_hash=?", (key,)
@@ -318,12 +328,15 @@ async def chat(msg: Message, request: Request):
                 await queue.put(None)
 
     async def stream():
+        yield json.dumps({"progress": "Checking your request…"}) + "\n"
         task = asyncio.create_task(run())
         try:
             while (event := await queue.get()) is not None:
                 yield json.dumps(event) + "\n"
         finally:
-            await task
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
     return StreamingResponse(stream(), media_type="application/x-ndjson")
 
@@ -392,7 +405,7 @@ def ready():
     return {
         "restaurants": len(R),
         "dishes": len(D),
-        "release": "genie-3",
+        "release": os.getenv("RENDER_GIT_COMMIT", "genie-4")[:12],
         "storage": "postgres" if pool else "sqlite",
     }
 
@@ -406,7 +419,14 @@ def health():
 
 @app.get("/api/evidence/{kind}")
 def evidence(kind: str):
-    if kind not in ("results", "hosted", "local-v3", "hosted-v3"):
+    if kind not in (
+        "results",
+        "hosted",
+        "local-v3",
+        "hosted-v3",
+        "local-final",
+        "hosted-final",
+    ):
         raise HTTPException(404, "Unknown run")
     data = json.loads(Path(kind + ".json").read_text())
     tasks = json.loads(Path("data/intents.json").read_text())
@@ -417,7 +437,7 @@ def evidence(kind: str):
 
 @app.get("/api/report")
 def report():
-    return json.loads(Path("hosted-v3.json").read_text())["summary"]
+    return json.loads(Path("hosted-final.json").read_text())["summary"]
 
 
 @app.get("/api/history")
@@ -551,6 +571,8 @@ async def compress_reads(scope, receive, send):
             "/",
             "/api/discovery",
             "/api/plans",
+            "/api/evidence/local-final",
+            "/api/evidence/hosted-final",
             "/api/evidence/results",
             "/api/evidence/hosted",
             "/api/evidence/hosted-v3",

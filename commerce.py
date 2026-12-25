@@ -152,6 +152,8 @@ with db() as c:
  CREATE INDEX IF NOT EXISTS invite_expiry ON invites(expires);
  CREATE INDEX IF NOT EXISTS active_orders ON orders(cancelled,created);
  CREATE INDEX IF NOT EXISTS recent ON orders(user,created);
+ CREATE INDEX IF NOT EXISTS user_sessions ON sessions(user);
+ CREATE INDEX IF NOT EXISTS guest_contributions ON contributions(guest);
  """)
 
     if pool:
@@ -321,11 +323,13 @@ def search_restaurants(
         and (not restaurant_id or i == restaurant_id)
     }
     hits = []
+    needle = query.casefold().strip()
     for d in (d for rid in rs for d in MENUS[rid]):
         i = d["restaurant_id"]
         if (
             i not in rs
-            or query.lower() not in (d["name"] + " " + rs[i]["name"]).lower()
+            or needle
+            and needle not in (d["name"] + " " + rs[i]["name"]).casefold()
         ):
             continue
         if veg and d["veg_type"] != "veg":
@@ -342,9 +346,21 @@ def search_restaurants(
         x = dish(d, p)
         if max_eta is None or x["eta_minutes"] <= max_eta:
             hits.append(x)
-    hits.sort(key=lambda x: (-x["rating"], x["eta_minutes"], x["price"]))
+    import heapq
+
+    def ranking(x):
+        return (-x["rating"], x["eta_minutes"], x["price"])
+
+    best = {}
+    for x in hits:
+        rid = x["restaurant_id"]
+        if rid not in best or ranking(x) < ranking(best[rid]):
+            best[rid] = x
+    hits = heapq.nsmallest(max(0, offset) + max(1, min(limit, 100)), hits, key=ranking)
     return Results(
-        restaurants=[rs[i] for i in dict.fromkeys(x["restaurant_id"] for x in hits)],
+        restaurants=[
+            rs[x["restaurant_id"]] for x in sorted(best.values(), key=ranking)
+        ],
         dishes=hits[max(0, offset) : max(0, offset) + max(1, min(limit, 100))],
     )
 

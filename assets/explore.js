@@ -44,6 +44,10 @@ function rail(root, title) {
   return list;
 }
 function retire() {
+  document
+    .querySelectorAll("#thread .contextActions")
+    .forEach((x) => x.remove());
+  document.querySelectorAll("#thread .options .qty").forEach((x) => x.remove());
   document.querySelectorAll(".receipt.liveTicket").forEach((r) => {
     r.classList.remove("liveTicket");
     r.querySelector(".buttons").replaceChildren();
@@ -111,11 +115,17 @@ function syncButtons() {
     .querySelectorAll(".floating")
     .forEach((b) => (b.textContent = "View cart · " + money(cart.total)));
   $("basket").querySelector("span").textContent = $("count").textContent;
+  $("basket").setAttribute(
+    "aria-label",
+    "View cart, " + $("count").textContent + " items",
+  );
   for (const slot of document.querySelectorAll(".qty")) paintQty(slot);
 }
 function paintQty(slot) {
   const d = slot.d,
     quantity = cart.items.find((x) => x.id === d.id)?.quantity || 0;
+  if (slot.dataset.units === String(quantity)) return;
+  slot.dataset.units = String(quantity);
   slot.replaceChildren();
   if (!quantity) {
     const b = btn(slot, "", () => manual(d, 1), "add");
@@ -168,7 +178,7 @@ function dishCard(root, d, full = false, closed = false) {
       "small",
       "Listed allergens · " + (d.allergens.join(", ") || "None listed"),
     );
-  info.setAttribute("aria-label", "Details for " + d.name + ", " + d.veg_type);
+  info.setAttribute("aria-description", d.veg_type);
   if (!closed) photo.onclick = () => details(d);
   const fav = btn(
     tile,
@@ -273,6 +283,15 @@ async function addMeal(meal, plan) {
 function optionsCard(list, alternative) {
   const holder = node($("thread"), "section", "", "options");
   node(holder, "h3", alternative ? "Other eligible dishes" : "Compare options");
+  const shortcuts = node(holder, "div", "", "contextActions");
+  if (list.length > 1) {
+    for (const [label, prompt] of [
+      ["Cheapest", "Which one is cheapest?"],
+      ["Fastest", "Which one is fastest?"],
+      ["Compare", "Compare the first and second options"],
+    ])
+      btn(shortcuts, label, () => send(prompt));
+  }
   for (const d of list) {
     const line = node(holder, "div", "", "row");
     picture(line, d);
@@ -298,6 +317,7 @@ function planCard(root, plan, request = plan.request) {
   const card = node(root, "article", "", "meal");
   node(card, "strong", plan.title, "planTitle");
   node(card, "h3", plan.restaurant);
+  if (plan.why) node(card, "small", plan.why, "planWhy");
   for (const x of plan.items) {
     const r = node(card, "div", "", "row");
     picture(r, x);
@@ -405,15 +425,25 @@ async function search(initial = "") {
   const q = input(p, "Dish, restaurant or cuisine", "search", initial),
     content = node(p, "div");
   q.focus();
-  let timer;
+  let timer, controller;
   async function run(offset = 0) {
+    controller?.abort();
+    controller = new AbortController();
+    content.setAttribute("aria-busy", "true");
     const key = ++searchSerial;
     const result = await api(
       "discovery?q=" +
         encodeURIComponent(q.value.trim() || " ") +
         "&offset=" +
         offset,
-    );
+      undefined,
+      "GET",
+      controller.signal,
+    ).catch((e) => {
+      if (e.name !== "AbortError") throw e;
+    });
+    if (!result) return;
+    content.removeAttribute("aria-busy");
     if (key !== searchSerial || !q.isConnected) return;
     content.replaceChildren();
     if (result.restaurants.length) {
@@ -428,6 +458,14 @@ async function search(initial = "") {
     if (result.count > offset + 30)
       btn(controls, "Next", () => run(offset + 30));
   }
+  $("modal").addEventListener(
+    "close",
+    () => {
+      clearTimeout(timer);
+      controller?.abort();
+    },
+    { once: true },
+  );
   q.oninput = () => {
     clearTimeout(timer);
     searchSerial++;
@@ -437,7 +475,12 @@ async function search(initial = "") {
 }
 $("searchBtn").onclick = $("browse").onclick = () => search().catch(error);
 async function discoverMore() {
-  feed = await api("discovery");
+  const request = { budget: Math.min(profile.budget, 500), people: 2 };
+  const [current, plans] = await Promise.all([
+    api("discovery"),
+    api("plans", request),
+  ]);
+  feed = current;
   taste = feed.taste;
   const cats = $("categories");
   cats.replaceChildren();
@@ -486,8 +529,7 @@ async function discoverMore() {
     let list = rail(extra, "Fastest delivery");
     feed.fast.forEach((d) => dishCard(list, d));
   }
-  const request = { budget: Math.min(profile.budget, 500), people: 2 };
-  const plans = await api("plans", request);
+
   if (plans.length) {
     const list = rail(extra, "Genie’s smart combos");
     plans.forEach((x) => planCard(list, x, request));

@@ -89,6 +89,9 @@ def allowed(p, session, restaurant="", include_closed=False):
                 )
                 or filters.get("veg")
                 and d["veg_type"] != "veg"
+                or not filters.get("min_spice", 1)
+                <= d["spice_level"]
+                <= filters.get("max_spice", 5)
                 or d["price"] > cap
             ):
                 continue
@@ -163,6 +166,27 @@ def discover(request: Request, q: str = "", restaurant: str = "", offset: int = 
                 break
         return list(unique.values())
 
+    used = set()
+    for label in sorted(
+        list(categories), key=lambda z: z in {r["cuisine"] for r in restaurants}
+    ):
+        pool = [
+            d
+            for d in eligible
+            if label in (d["name"], R[d["restaurant_id"]]["cuisine"])
+            or label in d["name"]
+        ]
+        match = next((d for d in pool if base_name(d) not in used), None)
+        if match:
+            categories[label] = match["name"]
+            used.add(base_name(match))
+        else:
+            categories.pop(label)
+    for r in restaurants:
+        items = grouped[r["id"]]
+        d = next((x for x in items if base_name(x) not in used), items[0])
+        r["photo"] = d["name"]
+        used.add(base_name(d))
     cheap = {
         str(i): distinct([d for d in eligible if d["price"] < i])
         for i in (100, 200, 300)
@@ -189,7 +213,30 @@ class Meal(BaseModel):
     restaurant: str = ""
 
 
+def base_name(x):
+    return x["name"].split(" (")[0]
+
+
+def course(x):
+    name = base_name(x).lower()
+    for kind, words in (
+        ("dessert", ("jamun", "rasmalai", "custard", "brownie", "chikki")),
+        ("beverage", ("coffee", "juice", "lassi", "chai", "milkshake")),
+        ("breakfast", ("idli", "dosa", "medu vada", "upma", "paratha")),
+        ("snack", ("vada pav", "chaat", "puri", "dabeli")),
+        ("starter", ("fish fry", "chilli paneer", "manchurian")),
+        ("side", ("jeera rice",)),
+    ):
+        if any(word in name for word in words):
+            return kind
+    return "main"
+
+
 def optimize(p, s, m, taste, guests=()):
+    hour = time.gmtime(time.time() + 19800).tm_hour
+    breakfast = 5 <= hour < 11
+    sweet = m.cuisine.casefold() == "desserts"
+
     cap = min(p.budget, s.get("cap", p.budget), m.budget)
     avoid = normalize(m.avoid)
     groups = defaultdict(list)
@@ -203,11 +250,17 @@ def optimize(p, s, m, taste, guests=()):
             and safe(x, m.diet, avoid)
             and all(safe(x, g.diet, g.allergens) for g in guests)
         ):
-            groups[rid].append(x)
+            role = course(x)
+            if sweet and role != "dessert":
+                continue
+            if not sweet and role not in ("main", "breakfast"):
+                continue
+            groups[rid].append(dict(x, course=role))
     solutions = []
     # Bounded beam per restaurant. Retain extremes for each objective and variety.
     for rid, items in groups.items():
         lookup = {x["id"]: x for x in items}
+        bases = {i: base_name(d) for i, d in lookup.items()}
         beam = {(): (0, 0, 0, 0)}
         for _ in range(m.people):
             candidates = {}
@@ -222,6 +275,7 @@ def optimize(p, s, m, taste, guests=()):
                             (d["id"] in taste["favorites"])
                             + (R[rid]["cuisine"] in taste["cuisines"])
                             + (taste["spice"] == d["spice_level"])
+                            + (d["course"] == ("breakfast" if breakfast else "main"))
                         )
                         candidates[key] = (
                             cost,
@@ -233,8 +287,8 @@ def optimize(p, s, m, taste, guests=()):
             def rank(k, idx):
                 total, eta, rating, bonus = candidates[k]
                 return (
-                    (total, eta, -rating)[idx],
-                    -len({lookup[i]["name"].split(" (")[0] for i in k}),
+                    -len({bases[i] for i in k}),
+                    (total * (1 - 0.025 * bonus) - rating * 5, eta, -rating)[idx],
                     -bonus,
                     total,
                     -rating,
@@ -260,33 +314,58 @@ def optimize(p, s, m, taste, guests=()):
                     rating=round(rating / m.people, 2),
                     people=m.people,
                     preference=bonus,
+                    variety=len({bases[i] for i in ids}),
+                    signature=tuple(sorted(bases[i] for i in ids)),
                     restaurant=R[rid]["name"],
                 )
             )
     selected = []
+    # Compare equally varied meals first. Do not repeat a dish combination
+    # under a different size label, even when multiple shops offer it.
+    used = set()
     for title, metric in [
-        ("Best value", lambda x: x["total"]),
+        (
+            "Best value",
+            lambda x: (
+                x["total"]
+                / max(x["rating"], 0.1)
+                / (1 + 0.03 * x["preference"] / m.people)
+            ),
+        ),
         ("Fastest", lambda x: x["eta"]),
         ("Highest rated", lambda x: -x["rating"]),
     ]:
         if not solutions:
             break
+        variety = max(x["variety"] for x in solutions)
+        available = [
+            x
+            for x in solutions
+            if x["variety"] == variety and x["signature"] not in used
+        ]
+        if not available:
+            break
         winner = min(
-            solutions,
+            available,
             key=lambda x: (
                 metric(x),
-                -len(x["items"]),
                 -x["preference"],
                 x["total"],
                 x["eta"],
                 -x["rating"],
             ),
         )
-        if winner not in selected:
-            winner["title"] = title
-            selected.append(winner)
-        else:
-            winner["title"] += " · " + title
+        used.add(winner["signature"])
+        winner["title"] = title
+        reason = {
+            "Best value": "Balances price, ratings and preferences",
+            "Fastest": "Shortest ETA among remaining choices",
+            "Highest rated": "Best average dish rating among remaining choices",
+        }[title]
+        winner["why"] = (
+            f"{reason} · {variety} distinct {'dish' if variety == 1 else 'dishes'}."
+        )
+        selected.append(winner)
     return selected
 
 
@@ -392,8 +471,8 @@ def plans_for_chat(t, s):
         avoid=avoid,
         diet="jain" if "jain" in t else "veg" if "veg" in t else "nonveg",
         min_spice=4 if "spicy" in t else 1,
-        cuisine=next(
-            (r["cuisine"] for r in R.values() if r["cuisine"].lower() in t), ""
-        ),
+        cuisine="Desserts"
+        if "dessert" in t
+        else next((r["cuisine"] for r in R.values() if r["cuisine"].lower() in t), ""),
     )
     return [dict(x, request=m.model_dump()) for x in optimize(p, s, m, s["taste"])]

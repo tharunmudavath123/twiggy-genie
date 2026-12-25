@@ -4,6 +4,12 @@ import os, re, sqlite3
 from contextlib import contextmanager
 
 url = os.getenv("DATABASE_URL")
+if os.getenv("REQUIRE_POSTGRES") == "1" and not url:
+    raise RuntimeError(
+        "DATABASE_URL is required. Refusing to start with temporary storage."
+    )
+if url and not url.startswith(("postgres://", "postgresql://")):
+    raise RuntimeError("DATABASE_URL must be a PostgreSQL URI")
 pool = None
 if url:
     from psycopg_pool import ConnectionPool

@@ -16,8 +16,8 @@ function detailsBlock(parent, title, body) {
 export async function report() {
   const p = wide("Evaluation studio");
   const which = dropdown(p, "Recorded evidence", [
-    "Hosted hybrid · 25 Dec 2026",
-    "Local rules · 25 Dec 2026",
+    "Hosted hybrid",
+    "Local rules",
     "Safety & external SDK",
   ]);
   const content = node(p, "div");
@@ -45,13 +45,13 @@ export async function report() {
       }
       return;
     }
-    const kind = which.selectedIndex ? "local-v3" : "hosted-v3";
+    const kind = which.selectedIndex ? "local-final" : "hosted-final";
     const { results: rows, summary: s } = await api("evidence/" + kind);
     content.replaceChildren();
     node(
       content,
       "small",
-      `Stored run · ${s.release} · ${s.completed_utc.slice(0, 10)} UTC · not live traffic`,
+      `Stored run · ${s.release} · ${s.completed_utc.slice(0, 19).replace("T", " ")} UTC · not live traffic`,
     );
     node(
       content,
@@ -92,12 +92,23 @@ export async function report() {
         key.replace("_", " ") + (s[key] == null ? " · partial" : ""),
         rows.reduce((a, x) => a + (x[key] || 0), 0),
       );
+    for (const mode of ["model", "fallback", "local"]) {
+      const subset = rows.filter((r) => r.planner.includes(mode));
+      if (subset.length)
+        metric(
+          mode + " · passed",
+          subset.filter((r) => r.success).length + " / " + subset.length,
+        );
+    }
     metric("Inference USD", s.total_inference_usd ?? "Unknown");
     const groups = {};
     for (const r of rows) {
       for (const k of [
         r.ms < 500 ? "<500 ms" : r.ms < 2000 ? "500–1999 ms" : "≥2 s",
         ...r.trace.filter((t) => t.tool).map((x) => x.tool),
+        ...r.trace
+          .filter((t) => t.planner === "fallback")
+          .map((t) => "Fallback · " + (t.reason || "unreported")),
         ...(!r.success ? ["Failed · " + r.reason] : []),
       ])
         groups[k] = (groups[k] || 0) + 1;

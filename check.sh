@@ -2,7 +2,8 @@
 set -eu
 dir=$(mktemp -d)
 export DB="$dir/test.db"
-unset LLM_API_KEY DATABASE_URL
+unset LLM_API_KEY DATABASE_URL REQUIRE_POSTGRES EVAL_BASE
+export REPORT="${REPORT:-$dir/check.json}"
 python -m unittest
 python -m uvicorn app:app --port 8000 >"$dir/server.log" 2>&1 &
 pid=$!
@@ -16,4 +17,5 @@ python verify_remote.py http://127.0.0.1:8000
 python smoke.py
 python browser_check.py
 python layout_check.py
+python journey_check.py
 python evaluate.py

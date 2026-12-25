@@ -3,7 +3,7 @@
 import json, csv, math
 from collections import Counter
 from datetime import datetime, timezone
-import os
+import os, subprocess, tempfile
 import statistics
 import time
 from pathlib import Path
@@ -156,6 +156,31 @@ def run(case):
     )
 
 
+def release():
+    configured = os.getenv("BENCH_RELEASE") or os.getenv("GITHUB_SHA")
+    if configured:
+        return configured[:12]
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unversioned"
+
+
+def publish(target, report):
+    rows = report["results"]
+    if [r["id"] for r in rows] != [r["id"] for r in load("intents")]:
+        raise ValueError("Incomplete report")
+    with tempfile.NamedTemporaryFile(dir=target.parent, mode="w", delete=False) as f:
+        json.dump(report, f, indent=2)
+        f.write("\n")
+    os.chmod(f.name, 0o644)
+    os.replace(f.name, target)
+
+
 if __name__ == "__main__":
     from concurrent.futures import ThreadPoolExecutor
 
@@ -168,7 +193,7 @@ if __name__ == "__main__":
     summary = dict(
         tasks=len(rows),
         completed_utc=datetime.now(timezone.utc).isoformat(),
-        release=os.getenv("BENCH_RELEASE", "genie-3"),
+        release=release(),
         passed=sum(r["success"] for r in rows),
         constraint_violations=sum(len(r["violations"]) for r in rows),
         average_calls=round(statistics.mean(r["calls"] for r in rows), 2),
@@ -201,7 +226,19 @@ if __name__ == "__main__":
             sum(r[k] for r in rows) if all(r[k] is not None for r in rows) else None
         )
     print(summary)
-    out = Path(os.getenv("REPORT", "results.json"))
+    hosted = os.getenv("EVAL_BASE", "").startswith("https://")
+    out = Path(
+        os.getenv("REPORT", "hosted-final.json" if hosted else "local-final.json")
+    )
+    if out.name in ("hosted-final.json", "local-final.json"):
+        if hosted != (out.name == "hosted-final.json"):
+            raise ValueError("Report destination does not match target")
+        if hosted and not os.getenv("BENCH_RELEASE"):
+            raise ValueError(
+                "Set BENCH_RELEASE to the deployed commit before publishing hosted results"
+            )
+        if summary["release"] == "unversioned":
+            raise ValueError("Set BENCH_RELEASE or choose a separate REPORT path")
     with out.with_suffix(".csv").open("w") as f:
         writer = csv.DictWriter(
             f, fieldnames=[k for k in rows[0] if k != "trace"], extrasaction="ignore"
@@ -216,6 +253,4 @@ if __name__ == "__main__":
         + "".join(f"- {k} ({v})\n" for k, v in failures.items())
     )
 
-    Path(os.getenv("REPORT", "results.json")).write_text(
-        json.dumps(dict(summary=summary, results=rows), indent=2) + "\n"
-    )
+    publish(out, dict(summary=summary, results=rows))
