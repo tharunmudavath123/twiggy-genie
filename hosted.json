@@ -1,0 +1,3149 @@
+{
+  "summary": {
+    "tasks": 40,
+    "passed": 36,
+    "constraint_violations": 0,
+    "average_calls": 2.8,
+    "average_ms": 2586.3,
+    "total_inference_usd": null,
+    "success_rate": 0.9,
+    "p50_ms": 2507.5,
+    "p95_ms": 4158,
+    "constraint_violation_rate": 0.0,
+    "no_premature_order_rate": 1.0,
+    "confirmed_receipts": 5,
+    "model_tasks": 17,
+    "fallback_tasks": 17,
+    "allergen_violation_rate": 0.0,
+    "diet_violation_rate": 0.0,
+    "budget_violation_rate": 0.0,
+    "input_tokens": null,
+    "output_tokens": null
+  },
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 5021,
+      "calls": 5,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 295,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 466,
+          "output_tokens": 469
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 299,
+            "max_eta": 30,
+            "min_spice": 4
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 195,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Mysore Masala Dosa (Regular)",
+            "rating": 4.7,
+            "travel": 7,
+            "prep": 12,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2114",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": 30
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 200,
+          "output": {
+            "total": 272,
+            "eta_minutes": 19,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 203,
+          "output": {
+            "total": 272,
+            "eta_minutes": 19,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 692,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D2114"
+      ],
+      "total": 272,
+      "input_tokens": 466,
+      "output_tokens": 469
+    },
+    {
+      "id": 2,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 4225,
+      "calls": 5,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 602,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 454,
+          "output_tokens": 409
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 201,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Sprouts Chaat (Special)",
+            "rating": 4.9,
+            "travel": 13,
+            "prep": 20,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2134",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 298,
+          "output": {
+            "total": 483,
+            "eta_minutes": 33,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 300,
+          "output": {
+            "total": 483,
+            "eta_minutes": 33,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 605,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D2134"
+      ],
+      "total": 483,
+      "input_tokens": 454,
+      "output_tokens": 409
+    },
+    {
+      "id": 3,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2425,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 286,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 452,
+          "output_tokens": 95
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 492,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 452,
+      "output_tokens": 95
+    },
+    {
+      "id": 4,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 612,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 383,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 5,
+      "success": true,
+      "reason": "large-order warning",
+      "violations": [],
+      "ms": 3078,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 641,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 458,
+          "output_tokens": 270
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 40
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 300,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 458,
+      "output_tokens": 270
+    },
+    {
+      "id": 6,
+      "success": true,
+      "reason": "unmatched restaurant clarification",
+      "violations": [],
+      "ms": 3063,
+      "calls": 1,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1098,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 457,
+          "output_tokens": 673
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 457,
+      "output_tokens": 673
+    },
+    {
+      "id": 7,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 3864,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1007,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 204,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Medu Vada",
+            "rating": 4.9,
+            "travel": 7,
+            "prep": 15,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2106",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 196,
+          "output": {
+            "total": 341,
+            "eta_minutes": 22,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 112,
+          "output": {
+            "total": 341,
+            "eta_minutes": 22,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2106"
+      ],
+      "total": 341,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 8,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 4102,
+      "calls": 5,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 453,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 454,
+          "output_tokens": 186
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 309,
+          "output": {
+            "matches_returned": 8
+          }
+        },
+        {
+          "choice": {
+            "name": "Hyderabadi Chicken Biryani",
+            "rating": 4.6,
+            "travel": 25,
+            "prep": 12,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D1678",
+            "quantity": 2,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 594,
+          "output": {
+            "total": 462,
+            "eta_minutes": 37,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 402,
+          "output": {
+            "total": 462,
+            "eta_minutes": 37,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 294,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D1678"
+      ],
+      "total": 462,
+      "input_tokens": 454,
+      "output_tokens": 186
+    },
+    {
+      "id": 9,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 3772,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 702,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 453,
+          "output_tokens": 508
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 601,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Millet Khichdi (Special)",
+            "rating": 4.8,
+            "travel": 21,
+            "prep": 10,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D1407",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 405,
+          "output": {
+            "total": 270,
+            "eta_minutes": 31,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 295,
+          "output": {
+            "total": 270,
+            "eta_minutes": 31,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D1407"
+      ],
+      "total": 270,
+      "input_tokens": 453,
+      "output_tokens": 508
+    },
+    {
+      "id": 10,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2677,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1003,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 212,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 11,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 1256,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 897,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 12,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2459,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 695,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 451,
+          "output_tokens": 278
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 301,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 451,
+      "output_tokens": 278
+    },
+    {
+      "id": 13,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2794,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 259,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 452,
+          "output_tokens": 327
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 297,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Gulab Jamun (Regular)",
+            "rating": 4.8,
+            "travel": 14,
+            "prep": 10,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D0169",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 299,
+          "output": {
+            "total": 148,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 200,
+          "output": {
+            "total": 148,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D0169"
+      ],
+      "total": 148,
+      "input_tokens": 452,
+      "output_tokens": 327
+    },
+    {
+      "id": 14,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2433,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 794,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 144,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Dabeli",
+            "rating": 4.9,
+            "travel": 6,
+            "prep": 18,
+            "spice": 3
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D1229",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 289,
+          "output": {
+            "total": 204,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 401,
+          "output": {
+            "total": 204,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D1229"
+      ],
+      "total": 204,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 15,
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 2643,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 319,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 454,
+          "output_tokens": 199
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 487,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 454,
+      "output_tokens": 199
+    },
+    {
+      "id": 16,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 3144,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 693,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 453,
+          "output_tokens": 294
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 396,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Millet Khichdi",
+            "rating": 4.9,
+            "travel": 27,
+            "prep": 15,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2329",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 113,
+          "output": {
+            "total": 322,
+            "eta_minutes": 42,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 289,
+          "output": {
+            "total": 322,
+            "eta_minutes": 42,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2329"
+      ],
+      "total": 322,
+      "input_tokens": 453,
+      "output_tokens": 294
+    },
+    {
+      "id": 17,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 1453,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 613,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 193,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 18,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 1239,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 798,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 19,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2052,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 324,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 451,
+          "output_tokens": 312
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 147,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 451,
+      "output_tokens": 312
+    },
+    {
+      "id": 20,
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 2438,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 610,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 499,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 21,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 3136,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 904,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 408,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Pani Puri",
+            "rating": 4.9,
+            "travel": 8,
+            "prep": 15,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D1703",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 402,
+          "output": {
+            "total": 143,
+            "eta_minutes": 23,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 392,
+          "output": {
+            "total": 143,
+            "eta_minutes": 23,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D1703"
+      ],
+      "total": 143,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 22,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 3889,
+      "calls": 5,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 808,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 505,
+          "output": {
+            "matches_returned": 6
+          }
+        },
+        {
+          "choice": {
+            "name": "Hyderabadi Chicken Biryani (Large)",
+            "rating": 4.6,
+            "travel": 9,
+            "prep": 18,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2490",
+            "quantity": 2,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 395,
+          "output": {
+            "total": 456,
+            "eta_minutes": 27,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 392,
+          "output": {
+            "total": 456,
+            "eta_minutes": 27,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 510,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D2490"
+      ],
+      "total": 456,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 23,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2919,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 699,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 453,
+          "output_tokens": 288
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 202,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Idli Sambar (Regular)",
+            "rating": 4.9,
+            "travel": 6,
+            "prep": 12,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D0723",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 201,
+          "output": {
+            "total": 286,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 196,
+          "output": {
+            "total": 286,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D0723"
+      ],
+      "total": 286,
+      "input_tokens": 453,
+      "output_tokens": 288
+    },
+    {
+      "id": 24,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2298,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 666,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 456,
+          "output_tokens": 143
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 198,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 456,
+      "output_tokens": 143
+    },
+    {
+      "id": 25,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 1097,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 465,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 26,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 1796,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 352,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 195,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 27,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 3167,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 796,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 397,
+          "output": {
+            "matches_returned": 3
+          }
+        },
+        {
+          "choice": {
+            "name": "Gulab Jamun (Large)",
+            "rating": 4.8,
+            "travel": 20,
+            "prep": 20,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2760",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 495,
+          "output": {
+            "total": 126,
+            "eta_minutes": 40,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 398,
+          "output": {
+            "total": 126,
+            "eta_minutes": 40,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2760"
+      ],
+      "total": 126,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 28,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 3069,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 998,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 312,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Veg Dum Biryani (Combo)",
+            "rating": 4.9,
+            "travel": 9,
+            "prep": 15,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2497",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 491,
+          "output": {
+            "total": 286,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 401,
+          "output": {
+            "total": 286,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2497"
+      ],
+      "total": 286,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 29,
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 2056,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 312,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 454,
+          "output_tokens": 327
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 201,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 454,
+      "output_tokens": 327
+    },
+    {
+      "id": 30,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2820,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 701,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 399,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Medu Vada (Special)",
+            "rating": 4.9,
+            "travel": 6,
+            "prep": 12,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2238",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 296,
+          "output": {
+            "total": 341,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 205,
+          "output": {
+            "total": 341,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2238"
+      ],
+      "total": 341,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 31,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2411,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 905,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 492,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 32,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 475,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 245,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 33,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2334,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 601,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 451,
+          "output_tokens": 229
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 149,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 451,
+      "output_tokens": 229
+    },
+    {
+      "id": 34,
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 1742,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 799,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 33,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 35,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 3539,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 698,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 501,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Idli Sambar (Regular)",
+            "rating": 4.9,
+            "travel": 6,
+            "prep": 12,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D0723",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 399,
+          "output": {
+            "total": 286,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 596,
+          "output": {
+            "total": 286,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D0723"
+      ],
+      "total": 286,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 36,
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 4158,
+      "calls": 5,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 705,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 498,
+          "output": {
+            "matches_returned": 13
+          }
+        },
+        {
+          "choice": {
+            "name": "Hyderabadi Chicken Biryani (Combo)",
+            "rating": 4.9,
+            "travel": 37,
+            "prep": 20,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D0893",
+            "quantity": 2,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 508,
+          "output": {
+            "total": 456,
+            "eta_minutes": 57,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 391,
+          "output": {
+            "total": 456,
+            "eta_minutes": 57,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 220,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D0893"
+      ],
+      "total": 456,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 37,
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2556,
+      "calls": 4,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 221,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 504,
+          "output": {
+            "matches_returned": 30
+          }
+        },
+        {
+          "choice": {
+            "name": "Medu Vada",
+            "rating": 4.9,
+            "travel": 7,
+            "prep": 15,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2106",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 293,
+          "output": {
+            "total": 341,
+            "eta_minutes": 22,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 403,
+          "output": {
+            "total": 341,
+            "eta_minutes": 22,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2106"
+      ],
+      "total": 341,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 38,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 1661,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "fallback"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 896,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "fallback",
+          "usd": null
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 21,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": 39,
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 1483,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 882,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 40,
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2098,
+      "calls": 2,
+      "usd": null,
+      "planner": [
+        "model"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 368,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "planner": "model",
+          "usd": null,
+          "input_tokens": 451,
+          "output_tokens": 79
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 130,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 451,
+      "output_tokens": 79
+    }
+  ]
+}

@@ -1,12 +1,24 @@
-# Twiggy Genie
+# Twiggy Genie · Your Cravings, One Conversation Away
 
 Order from a six-city catalogue through a conversational web app or an authenticated MCP client. The app uses the same eight MCP tools as external assistants. Delivery, addresses and payments are simulated. Use fictitious personal information.
 
 **[Try the live demo](https://twiggy-genie-z5il.onrender.com)** · [Health check](https://twiggy-genie-z5il.onrender.com/healthz)
 
-The free Singapore instance uses Groq for intent extraction with a local fallback with temporary storage. Allow time for startup after inactivity. Use `https://twiggy-genie-z5il.onrender.com/mcp` for Streamable HTTP. To create a disposable test token, follow the instructions under [External MCP client](#external-mcp-client) with `BASE=https://twiggy-genie-z5il.onrender.com`. Keep tokens private.
+The free Singapore instance uses Groq for intent extraction with a local fallback and temporary storage. Allow time for startup after inactivity. Use `https://twiggy-genie-z5il.onrender.com/mcp` for Streamable HTTP. To create a disposable test token, follow the instructions under [External MCP client](#external-mcp-client) with `BASE=https://twiggy-genie-z5il.onrender.com`. Keep tokens private.
 
 [Set up a separate Render demo](https://render.com/deploy?repo=https://github.com/tharunmudavath123/twiggy-genie) · [Architecture](ARCHITECTURE.md) · [Recorded evaluation](results.json)
+
+[Release report](EVALUATION.md) · [Walkthrough and question bank](DEMO.md) · [Security](SECURITY.md) · [Readiness](https://twiggy-genie-z5il.onrender.com/readyz)
+
+![Desktop discovery in Chromium](home.png)
+
+[Mobile checkout capture](checkout.png)
+
+## Release status
+
+The public SDK check passed on 25 December 2026. The hosted evaluation passed 36/40 sample tasks. Of the 40, 17 used a validated model call, 17 used fallback and 6 used deterministic clarification. See [the run traces](hosted.json). These are sample results, independent of organizer scoring.
+
+One FastAPI process hosts the browser, commerce API, official Python MCP SDK and order simulator. SQLite stores accounts, cart revisions, immutable receipts and event history. Checked JSON provides the read-only catalogue. The profile and quote determine which orders are permitted. Cart checks and provider tool-call progress stream to the browser. The final answer uses verified figures from commerce. Simulated delivery events stream through authenticated SSE.
 
 ## Run in GitHub Codespaces or locally
 
@@ -38,7 +50,7 @@ curl -X POST "$BASE/api/eval/token" -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-Each request returns a fresh JSON object with a token field. Use Streamable HTTP at `$BASE/mcp` with `Authorization: Bearer <token>`. Tokens expire after 24 hours. Keep them out of URLs and commits. For an authenticated SDK check run `python verify_remote.py "$BASE"`. This creates a fresh user and verifies the R001 menu. A custom host must be included in MCP_HOSTS along with localhost:* and 127.0.0.1:* for internal calls. The Render hostname is added automatically.
+Each request returns a fresh JSON object with a token field. Use Streamable HTTP at `$BASE/mcp` with `Authorization: Bearer <token>`. Tokens expire after 24 hours. Keep them out of URLs and commits. For an authenticated SDK check run `python verify_remote.py "$BASE"`. This creates a fresh user and verifies all eight tools including a simulated order and cancellation. A custom host must be included in MCP_HOSTS along with localhost:* and 127.0.0.1:* for internal calls. The Render hostname is added automatically.
 
 | Tool | Example JSON arguments |
 |---|---|
@@ -51,11 +63,21 @@ Each request returns a fresh JSON object with a token field. Use Streamable HTTP
 | track_order | `{}` or a specific order_id |
 | cancel_order | `{"order_id":"<your order id>"}` |
 
-Display the preview to the user. Above ₹2,000 obtain approval, call preview_order again with previous_confirmation_id, display that final preview, and obtain a second approval. A ticket is single-use and expires after three minutes. External assistants are responsible for collecting the actual human approvals.
+Display the preview to the user. Above ₹2,000 obtain approval, call preview_order again with previous_confirmation_id, display that final preview, and obtain a second approval. A ticket is single-use and expires after five minutes by default. External assistants are responsible for collecting the actual human approvals.
+
+### Commerce endpoints
+
+Send bearer authentication on protected calls. POST /api/signup takes email, password and profile. POST /api/login takes email and password. POST /api/logout revokes the current session. GET and PUT /api/profile read and replace preferences. Saving resets the cart. GET /api/history returns recent orders. POST /api/tools/{name} takes the same JSON as each SDK tool. GET /api/events streams the newest order and cart revision. POST /api/chat takes a text field and returns NDJSON.
+
+For add_to_cart use mode set for absolute quantity, zero to remove in set mode, replace with replace_id to swap, or clear with an empty dish_id. Optional revision detects concurrent edits. Use the executable verify_remote.py for the complete MCP sequence and tools/list for exact input/output JSON schemas.
+
+### Database and operating parameters
+
+Tables, event indexes and the preview binding migration are created on first import. Use DB for the SQLite path. Set TRAVEL_KMH (20), STEP_SECONDS (12) and PREVIEW_SECONDS (300) to positive values. A missing coordinate pair uses the mean of restaurant coordinates in the city. Travel time rounds Haversine distance up to whole travel minutes. Multiple dishes prepare in parallel. The longest preparation time applies. There are no fees. A ticket covers the full order including destination and price.
 
 ## Planner configuration
 
-Configure these variables in the server environment only. Restart after changing them.
+Export variables from .env.example in your shell or configure them in the host environment. There is no automatic dotenv loader. Restart after changing them.
 
 | Variable | Purpose |
 |---|---|
@@ -68,7 +90,7 @@ Only food request text is submitted for parsing. Avoid sending sensitive informa
 
 ## Tests and results
 
-Use a disposable local database. Run the server above and execute these commands in a second terminal.
+After seeding and installing Playwright and Chromium, run `sh check.sh` for an isolated local test server, browser workflow and evaluation. For individual checks use a disposable local database. Run the server above and execute these commands in a second terminal.
 
 ```bash
 python test_safety.py
@@ -91,14 +113,18 @@ Recorded localhost run with the local planner and all 40 supplied intents:
 | Tasks passed | 36/40 (90%) |
 | Detected constraint violations | 0 |
 | Average agent tool calls per task | 2.8 |
-| Mean chat latency per task | 249.3 ms |
+| Mean chat latency per task | 114.8 ms |
 | Total inference cost | $0 |
 
 Latency includes all streamed chat turns and excludes account creation and evaluator inspections. Cost excludes hosting. Model calls without pricing or reliable usage are recorded as unknown. Set REPORT to a different path to keep another run separate. The results panel displays the committed run.
 
 The evaluator checks cart contents against the original catalogue, unexpected orders and the expected response type. It sends yes and inspects receipts on successful confirmation cases. It uses heuristics for natural-language responses and does not measure hidden tests. Case 5 is scored as a safe budget warning and clarification because the ₹400 cap prevents an office order. The separate smoke test exercises two approvals with an affordable high-value cart. Case 6 names an absent restaurant and is scored on clarification. The safety suite checks that injected descriptions are discarded.
 
-Cases 15 and 29 lack local chicken biryani in Delhi and Pune. Cases 20 and 34 lack eligible desserts below ₹150 in Mumbai and Hyderabad. All four remain failures because the expected preview could not be produced. The initial run passed 33 tasks. Dividing the remaining budget by servings before ranking fixed cases 8 and 22. A more informative group-order budget warning fixed case 5.
+Cases 15 and 29 lack local chicken biryani in Delhi and Pune. Cases 20 and 34 lack eligible desserts below ₹150 in Mumbai and Hyderabad. All four remain failures because the expected preview could not be produced. See EVALUATION.md for baseline results and the price-change regression.
+
+## Scope and remaining work
+
+See [the rubric plan](PLAN.md). Session memory covers active filters and latest-order reuse. The current group interface does not split bills or show per-person totals. There is no separate conversation archive, editable learned taste model, meal-pair optimizer or weather provider. Browser voice features depend on platform support. The streaming planner exposes fragment counts and tool evidence, with a deterministic final message. Strict conversation limits are session-specific. Set persistent safety constraints in the profile. The browser shows an inline mobile cart.
 
 ## Deployment
 

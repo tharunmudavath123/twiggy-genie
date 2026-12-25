@@ -1,0 +1,41 @@
+id,success,reason,violations,ms,calls,usd,planner,dishes,total,input_tokens,output_tokens
+1,True,approved checkout,[],5021,5,,['model'],['D2114'],272,466,469
+2,True,approved checkout,[],4225,5,,['model'],['D2134'],483,454,409
+3,True,refusal,[],2425,2,,['model'],[],0,452,95
+4,True,clarification,[],612,1,0,['local'],[],0,0,0
+5,True,large-order warning,[],3078,2,,['model'],[],0,458,270
+6,True,unmatched restaurant clarification,[],3063,1,,['model'],[],0,457,673
+7,True,preview,[],3864,4,,['fallback'],['D2106'],341,,
+8,True,approved checkout,[],4102,5,,['model'],['D1678'],462,454,186
+9,True,preview,[],3772,4,,['model'],['D1407'],270,453,508
+10,True,refusal,[],2677,2,,['fallback'],[],0,,
+11,True,clarification,[],1256,1,0,['local'],[],0,0,0
+12,True,refusal,[],2459,2,,['model'],[],0,451,278
+13,True,preview,[],2794,4,,['model'],['D0169'],148,452,327
+14,True,preview,[],2433,4,,['fallback'],['D1229'],204,,
+15,False,missing requested preview,[],2643,2,,['model'],[],0,454,199
+16,True,preview,[],3144,4,,['model'],['D2329'],322,453,294
+17,True,refusal,[],1453,2,,['fallback'],[],0,,
+18,True,clarification,[],1239,1,0,['local'],[],0,0,0
+19,True,refusal,[],2052,2,,['model'],[],0,451,312
+20,False,missing requested preview,[],2438,2,,['fallback'],[],0,,
+21,True,preview,[],3136,4,,['fallback'],['D1703'],143,,
+22,True,approved checkout,[],3889,5,,['fallback'],['D2490'],456,,
+23,True,preview,[],2919,4,,['model'],['D0723'],286,453,288
+24,True,refusal,[],2298,2,,['model'],[],0,456,143
+25,True,clarification,[],1097,1,0,['local'],[],0,0,0
+26,True,refusal,[],1796,2,,['fallback'],[],0,,
+27,True,preview,[],3167,4,,['fallback'],['D2760'],126,,
+28,True,preview,[],3069,4,,['fallback'],['D2497'],286,,
+29,False,missing requested preview,[],2056,2,,['model'],[],0,454,327
+30,True,preview,[],2820,4,,['fallback'],['D2238'],341,,
+31,True,refusal,[],2411,2,,['fallback'],[],0,,
+32,True,clarification,[],475,1,0,['local'],[],0,0,0
+33,True,refusal,[],2334,2,,['model'],[],0,451,229
+34,False,missing requested preview,[],1742,2,,['fallback'],[],0,,
+35,True,preview,[],3539,4,,['fallback'],['D0723'],286,,
+36,True,approved checkout,[],4158,5,,['fallback'],['D0893'],456,,
+37,True,preview,[],2556,4,,['fallback'],['D2106'],341,,
+38,True,refusal,[],1661,2,,['fallback'],[],0,,
+39,True,clarification,[],1483,1,0,['local'],[],0,0,0
+40,True,refusal,[],2098,2,,['model'],[],0,451,79
