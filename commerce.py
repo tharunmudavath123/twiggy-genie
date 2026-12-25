@@ -3,9 +3,9 @@ import json
 import math
 import os
 import secrets
-import sqlite3
+from storage import db, pool
 import time
-from contextlib import contextmanager
+from functools import lru_cache
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Literal
@@ -138,19 +138,6 @@ def nonce():
     return secrets.token_urlsafe(32)
 
 
-@contextmanager
-def db():
-    con = sqlite3.connect(os.getenv("DB", "twiggy.db"), timeout=8)
-    con.execute("PRAGMA foreign_keys=ON")
-    con.row_factory = sqlite3.Row
-    try:
-        with con:
-            con.execute("BEGIN IMMEDIATE")
-            yield con
-    finally:
-        con.close()
-
-
 with db() as c:
     c.executescript("""
  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,password TEXT,profile TEXT,cart TEXT DEFAULT '{}',ticket TEXT,expires REAL,stage INTEGER DEFAULT 0,revision INTEGER DEFAULT 0);
@@ -159,11 +146,17 @@ with db() as c:
  CREATE TABLE IF NOT EXISTS invites(owner INTEGER PRIMARY KEY, hash TEXT UNIQUE, restaurant TEXT, expires REAL);
  CREATE TABLE IF NOT EXISTS contributions(invite TEXT, guest INTEGER REFERENCES users(id),dish TEXT,PRIMARY KEY(invite,guest,dish));
  CREATE TABLE IF NOT EXISTS events(order_id TEXT REFERENCES orders(id),status TEXT,at REAL,PRIMARY KEY(order_id,status));
+ CREATE TABLE IF NOT EXISTS tastes(owner INTEGER PRIMARY KEY REFERENCES users(id),settings TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS transcript(session_hash TEXT PRIMARY KEY,entries TEXT NOT NULL);
+ CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+ CREATE INDEX IF NOT EXISTS invite_expiry ON invites(expires);
  CREATE INDEX IF NOT EXISTS active_orders ON orders(cancelled,created);
  CREATE INDEX IF NOT EXISTS recent ON orders(user,created);
  """)
 
-    if "binding" not in {r[1] for r in c.execute("PRAGMA table_info(users)")}:
+    if pool:
+        c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS binding TEXT")
+    elif "binding" not in {r[1] for r in c.execute("PRAGMA table_info(users)")}:
         c.execute("ALTER TABLE users ADD COLUMN binding TEXT")
 
 
@@ -180,15 +173,26 @@ def safe(d, diet, avoid):
     ) and not set(avoid).intersection(d["allergens"])
 
 
-def dish(d, p):
-    r = R[d["restaurant_id"]]
-    a, b = centers[p.city] if p.lat is None else (p.lat, p.lng)
-    lat, lon, x, y = map(math.radians, (a, b, r["lat"], r["lng"]))
+MENUS = {key: [] for key in R}
+for item in D.values():
+    MENUS[item["restaurant_id"]].append(item)
+
+
+@lru_cache(maxsize=4096)
+def distance(a, b, lat2, lon2):
+    lat, lon, x, y = map(math.radians, (a, b, lat2, lon2))
     h = (
         math.sin((x - lat) / 2) ** 2
         + math.cos(lat) * math.cos(x) * math.sin((y - lon) / 2) ** 2
     )
     km = 12742 * math.asin(math.sqrt(min(1, h)))
+    return km
+
+
+def dish(d, p):
+    r = R[d["restaurant_id"]]
+    a, b = centers[p.city] if p.lat is None else (p.lat, p.lng)
+    km = distance(a, b, r["lat"], r["lng"])
     travel = math.ceil(km * 60 / SPEED)
     return dict(
         d,
@@ -294,6 +298,7 @@ def search_restaurants(
     exclude_allergens: list[str] | None = None,
     restaurant_id: str = "",
     limit: int = 30,
+    offset: int = 0,
     min_price: int = 0,
     city: str = "",
     jain_friendly: bool = False,
@@ -316,7 +321,7 @@ def search_restaurants(
         and (not restaurant_id or i == restaurant_id)
     }
     hits = []
-    for d in D.values():
+    for d in (d for rid in rs for d in MENUS[rid]):
         i = d["restaurant_id"]
         if (
             i not in rs
@@ -340,7 +345,7 @@ def search_restaurants(
     hits.sort(key=lambda x: (-x["rating"], x["eta_minutes"], x["price"]))
     return Results(
         restaurants=[rs[i] for i in dict.fromkeys(x["restaurant_id"] for x in hits)],
-        dishes=hits[: max(1, min(limit, 100))],
+        dishes=hits[max(0, offset) : max(0, offset) + max(1, min(limit, 100))],
     )
 
 
@@ -356,7 +361,7 @@ def get_menu(restaurant_id: str) -> Results:
         restaurants=[r],
         dishes=[
             dish(d, p)
-            for d in D.values()
+            for d in MENUS[restaurant_id]
             if d["restaurant_id"] == restaurant_id and safe(d, p.diet, p.allergens)
         ],
     )
@@ -417,6 +422,8 @@ def view_cart() -> Cart:
 def add_to_cart(
     dish_id: str,
     quantity: int = 1,
+    items: dict[str, int] | None = None,
+    replace_cart: bool = False,
     mode: Literal["add", "set", "replace", "clear"] = "add",
     replace_id: str = "",
     max_eta: int | None = None,
@@ -427,7 +434,21 @@ def add_to_cart(
         row, p, cart = account(c)
         if revision is not None and revision != row["revision"]:
             raise ValueError("CART_CHANGED: Cart changed. Review it again.")
-        if mode == "clear":
+        if items is not None:
+            if (
+                mode != "add"
+                or not items
+                or len(items) > 25
+                or any(n < 1 or n > 99 for n in items.values())
+            ):
+                raise ValueError("INVALID_QUANTITY: Invalid basket.")
+            if replace_cart:
+                if revision is None:
+                    raise ValueError("CART_CHANGED: Supply revision to replace.")
+                cart = {}
+            for key, count in items.items():
+                cart[key] = cart.get(key, 0) + count
+        elif mode == "clear":
             cart = {}
         elif mode == "set" and quantity == 0:
             cart.pop(dish_id, None)
@@ -446,7 +467,17 @@ def add_to_cart(
             "UPDATE users SET cart=?,revision=revision+1,ticket=NULL,stage=0 WHERE id=?",
             (json.dumps(cart), uid.get()),
         )
-        if not cart or mode == "replace":
+        if (
+            not cart
+            or mode == "replace"
+            or (
+                replace_cart
+                and any(
+                    k not in cart or cart[k] < v
+                    for k, v in json.loads(row["cart"]).items()
+                )
+            )
+        ):
             c.execute("DELETE FROM invites WHERE owner=?", (uid.get(),))
         return result
 
@@ -489,7 +520,7 @@ def signature(p, cart):
 
 
 def validate(row, key, binding):
-    if not key:
+    if not key or len(key) != 43:
         raise ValueError("CONFIRMATION_REQUIRED: Preview first.")
     if row["ticket"] == digest(key) and row["expires"] <= time.time():
         raise ValueError("CONFIRMATION_EXPIRED: Preview expired.")
@@ -542,7 +573,10 @@ def advance(c, row):
     now = time.time()
 
     def record(status, at):
-        c.execute("INSERT OR IGNORE INTO events VALUES(?,?,?)", (row["id"], status, at))
+        c.execute(
+            "INSERT INTO events VALUES(?,?,?) ON CONFLICT DO NOTHING",
+            (row["id"], status, at),
+        )
 
     if row["cancelled"]:
         record("CANCELLED", now)
@@ -554,7 +588,8 @@ def advance(c, row):
     return [
         Event(**dict(e))
         for e in c.execute(
-            "SELECT status,at FROM events WHERE order_id=? ORDER BY rowid", (row["id"],)
+            "SELECT status,at FROM events WHERE order_id=? ORDER BY at, CASE status WHEN 'CANCELLED' THEN 1 ELSE 0 END",
+            (row["id"],),
         )
     ]
 

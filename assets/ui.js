@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const money = (n) => "₹" + n.toLocaleString("en-IN");
+let lastPreview;
 let token = sessionStorage.token,
   profile,
   cart,
@@ -38,9 +39,11 @@ function btn(root, title, fn, cls = "") {
 function error(e) {
   let message = e.message || String(e);
   if ($("modal").open) {
+    $("issue").classList.remove("success");
     $("issue").textContent = message;
     return;
   }
+  $("issue").classList.remove("success");
   clearTimeout(timeout);
   $("notice").hidden = false;
   $("notice").textContent = message;
@@ -67,7 +70,9 @@ async function api(path, body, method = body ? "POST" : "GET") {
 }
 const tool = (name, args = {}) => api("tools/" + name, args);
 function modal(title, template) {
+  $("modal").classList.remove("wide");
   $("title").textContent = title;
+  $("issue").classList.remove("success");
   $("issue").textContent = "";
   let p = $("panel");
   p.replaceChildren();
@@ -136,7 +141,7 @@ function prefs() {
   };
 }
 $("edit").onclick = $("location").onclick = prefs;
-$("account").onclick = () => {
+function loginPanel() {
   let p = modal("Your account", "auth"),
     f = p.querySelector("form");
   node(
@@ -163,7 +168,7 @@ $("account").onclick = () => {
     sessionStorage.clear();
     location.reload();
   });
-};
+}
 $("history").onclick = async () => {
   let p = modal("Recent orders");
   try {
@@ -213,7 +218,8 @@ $("results").onclick = async () => {
   }
 };
 async function share() {
-  let p = modal("Group order");
+  let p = modal("Genie Party");
+  if (sessionStorage.party) partyPanel(p, sessionStorage.party);
   if (!cart.items.length) {
     node(
       p,
@@ -232,6 +238,8 @@ async function share() {
       async (b) => {
         let r = await api("share", {});
         let link = node(p, "input");
+        sessionStorage.party = r.code;
+        partyPanel(p, r.code);
         link.readOnly = true;
         link.value = location.origin + "/#join=" + r.code;
         b.remove();
@@ -246,6 +254,7 @@ async function share() {
   }
   btn(p, "Stop sharing", async () => {
     await api("share", null, "DELETE");
+    delete sessionStorage.party;
     $("modal").close();
   });
 }
@@ -264,6 +273,7 @@ async function join() {
       ". Review preferences first. The host chooses when to order.",
   );
   btn(p, "Edit my preferences", prefs);
+  partyPanel(p, code, menu);
   for (const d of menu.dishes) {
     let line = node(p, "div", "", "row"),
       desc = node(line, "div", d.name + " · " + money(d.price));
@@ -366,8 +376,16 @@ function picture(parent, d) {
   const box = node(parent, "div", "", "photo");
   const index = dishNames.indexOf(d.name.split(" (")[0]);
   if (index >= 0) {
-    box.style.backgroundImage =
-      "url(/assets/menu" + Math.floor(index / 16) + ".webp)";
+    box.dataset.src = "/assets/menu" + Math.floor(index / 16) + ".webp";
+    lazy.observe(box);
+    if ("requestIdleCallback" in window)
+      requestIdleCallback(
+        () => {
+          if (box.isConnected)
+            box.style.backgroundImage = "url(" + box.dataset.src + ")";
+        },
+        { timeout: 1200 },
+      );
     box.style.backgroundPosition =
       ((index % 4) * 100) / 3 +
       "% " +
@@ -440,7 +458,7 @@ function details(d) {
     "Add to cart · " + money(d.price),
     () => {
       $("modal").close();
-      send("Add " + d.id, d.name);
+      manual(d, 1);
     },
     "primary",
   );
@@ -465,25 +483,7 @@ function renderPicks() {
   for (const d of expanded
     ? picks
     : [...picks.slice(offset), ...picks.slice(0, offset)].slice(0, 3)) {
-    const tile = node(p, "article", "", "pick");
-    let photo = picture(tile, d);
-    node(photo, "span", "★ " + d.rating, "rating");
-    let row = node(tile, "div", "", "row price");
-    node(row, "strong", money(d.price));
-    const add = btn(row, "Add", () => send("Add " + d.id, d.name), "add");
-    add.innerHTML = "Add " + icon("plus");
-    add.setAttribute("aria-label", "Add " + d.name);
-    const info = btn(tile, "", () => details(d), "foodinfo");
-    let title = node(info, "span", "", "foodname");
-    let type = node(title, "i", "", d.veg_type);
-    type.title = d.veg_type;
-    node(title, "strong", d.name.split(" (")[0]);
-    node(info, "small", d.restaurant + " · " + d.eta_minutes + " min");
-    info.setAttribute(
-      "aria-label",
-      "Details for " + d.name + ", " + d.veg_type,
-    );
-    photo.onclick = () => details(d);
+    dishCard(p, d);
   }
 }
 $("all").onclick = () => {
@@ -521,10 +521,11 @@ new IntersectionObserver(
     document.body.classList.toggle("cartVisible", item.isIntersecting),
   { threshold: 0.15 },
 ).observe(document.querySelector(".sum"));
-async function refresh() {
-  const next = await tool("view_cart");
+async function refresh(next) {
+  next = next || (await tool("view_cart"));
   if (cart && next.revision < cart.revision) return;
   if (cart && next.revision !== cart.revision && !busy) {
+    retire();
     $("confirm").hidden = true;
     $("preview").hidden = false;
   }
@@ -592,19 +593,25 @@ async function refresh() {
       "Allergens: " + (x.allergens.join(", ") || "none listed"),
     );
     let step = node(row, "div", "", "step");
-    btn(step, "−", () =>
-      send("Set " + x.id + " " + (x.quantity - 1), "Remove one " + x.name),
-    );
+    btn(step, "−", () => manual(x, -1));
     step.lastChild.setAttribute("aria-label", "Remove one " + x.name);
     node(step, "span", x.quantity);
-    btn(step, "+", () =>
-      send("Set " + x.id + " " + (x.quantity + 1), "One more " + x.name),
-    );
+    btn(step, "+", () => manual(x, 1));
     step.lastChild.setAttribute("aria-label", "Add one " + x.name);
   }
+  if (cart.items.length) {
+    const remaining = Math.min(cart.budget, cap ?? cart.budget) - cart.total;
+    let bar = node(shield, "progress");
+    bar.max = Math.max(1, cart.total + remaining);
+    bar.value = cart.total;
+    node(shield, "strong", money(remaining) + " remaining");
+  }
+  syncButtons();
   const actions = cart.items.length
     ? [
-        ["plus", "Make it two"],
+        cart.items.length === 1 && cart.items[0].quantity === 1
+          ? ["plus", "Make it two"]
+          : ["sparkles", "Find a cheaper alternative"],
         ["flame", "Less spicy"],
         ["shopping-bag", "Preview order"],
         ["heart", "My usual"],
@@ -665,6 +672,8 @@ function setBusy(value) {
 }
 async function send(text, label = text) {
   if (busy || !text.trim()) return;
+  retire();
+  planner = "Local rules";
   setBusy(true);
   $("input").value = "";
   $("confirm").hidden = true;
@@ -677,61 +686,98 @@ async function send(text, label = text) {
     answer = chatLine(""),
     calls = [];
   try {
-    await lines(await api("chat", { text }), (line) => {
-      if (!line) return;
-      let e = JSON.parse(line);
-      if (e.tool) {
-        calls.push(e.tool.replaceAll("_", " "));
-        heading.textContent = calls.at(-1) + " …";
-        node(trace, "small", calls.at(-1) + " " + JSON.stringify(e.input));
-      }
-      if (e.intent_chunks)
-        heading.textContent =
-          "Reading preferences · " + e.intent_chunks + " fragments";
-      if (e.finished) {
-        heading.textContent =
-          calls.length + " tool calls · " + (e.ok ? "Complete" : "Blocked");
-        node(
-          trace,
-          "small",
-          (e.ok ? "✓ " : "Blocked ") +
-            e.ms +
-            " ms · " +
-            JSON.stringify(e.output),
-        );
-      }
-      if (e.choice) {
-        const d = e.choice;
-        node(
-          trace.parentNode,
-          "small",
-          "★ " +
-            d.rating +
-            " · Spice " +
-            d.spice +
-            "/5 · " +
-            d.prep +
-            " min prep + " +
-            d.travel +
-            " min travel",
-        );
-        trace.parentNode.append(answer);
-      }
-      if (e.planner) {
-        planner = e.planner === "model" ? "AI planner" : "Local fallback";
-        statusLabel();
-      }
-      if (e.text) {
-        answer.textContent += e.text;
-        previewed = e.preview;
-        etaLimit = e.eta_limit;
-        cap = e.cap;
-        approvedRevision = undefined;
-      }
-      scroll();
-    });
+    await lines(
+      await api("chat", {
+        text,
+        approval: /^(yes|confirm|haan|ha)\b/i.test(text.trim())
+          ? lastPreview
+          : undefined,
+      }),
+      (line) => {
+        if (!line) return;
+        let e = JSON.parse(line);
+        if (e.tool) {
+          calls.push(e.tool.replaceAll("_", " "));
+          heading.textContent = calls.at(-1) + " …";
+          node(trace, "small", calls.at(-1) + " " + JSON.stringify(e.input));
+        }
+        if (e.intent_chunks)
+          heading.textContent =
+            "Reading preferences · " + e.intent_chunks + " fragments";
+        if (e.finished) {
+          heading.textContent =
+            calls.length + " tool calls · " + (e.ok ? "Complete" : "Blocked");
+          node(
+            trace,
+            "small",
+            (e.ok ? "✓ " : "Blocked ") +
+              e.ms +
+              " ms · " +
+              JSON.stringify(e.output),
+          );
+        }
+        if (e.choice) {
+          const d = e.choice;
+          node(
+            trace.parentNode,
+            "small",
+            "★ " +
+              d.rating +
+              " · Spice " +
+              d.spice +
+              "/5 · " +
+              d.prep +
+              " min prep + " +
+              d.travel +
+              " min travel",
+          );
+          trace.parentNode.append(answer);
+        }
+        if (e.options) optionsCard(e.options, e.alternative);
+        if (e.plans) for (const plan of e.plans) planCard($("thread"), plan);
+        if (e.summary) {
+          previewCard(e.summary);
+          lastPreview = e.approval;
+        }
+        if (e.planner) {
+          node(
+            trace,
+            "small",
+            e.planner +
+              " · " +
+              (e.reason || "validated intent") +
+              " · " +
+              e.provider_ms +
+              " ms · " +
+              (e.input_tokens ?? "—") +
+              " in / " +
+              (e.output_tokens ?? "—") +
+              " out",
+          );
+          planner = e.planner === "model" ? "AI planner" : "Local fallback";
+          statusLabel();
+        }
+        if (e.text) {
+          answer.textContent += e.text;
+          previewed = e.preview;
+          etaLimit = e.eta_limit;
+          cap = e.cap;
+          approvedRevision = undefined;
+        }
+        scroll();
+      },
+    );
     await refresh();
     const ready = previewed === cart.revision && cart.items.length;
+    if (ready && cap != null) {
+      const active = document.querySelector(".receipt.liveTicket");
+      if (active)
+        active.querySelector(":scope > strong").textContent =
+          money(cart.total) +
+          " total · " +
+          money(Math.min(cart.budget, cap) - cart.total) +
+          " left";
+    }
     if (ready) {
       approvedRevision = cart.revision;
       $("shield").children[6].textContent = "Awaiting your confirmation";
@@ -745,7 +791,9 @@ async function send(text, label = text) {
     if (text.toLowerCase() === "clear cart") showChat(false);
     if (speaking) {
       speechSynthesis.cancel();
-      speechSynthesis.speak(new SpeechSynthesisUtterance(answer.textContent));
+      const utter = new SpeechSynthesisUtterance(answer.textContent);
+      utter.lang = $("lang").value;
+      speechSynthesis.speak(utter);
     }
   } catch (e) {
     error(e);
@@ -755,6 +803,14 @@ async function send(text, label = text) {
 }
 $("composer").onsubmit = (e) => {
   e.preventDefault();
+  if (
+    voiceDraft &&
+    /^(yes|yes please|yes place it|confirm|haan|ha)[!.? ]*$/i.test(
+      $("input").value.trim(),
+    )
+  )
+    return error("Use the confirmation button to approve a voice order.");
+  voiceDraft = false;
   send($("input").value);
 };
 document
@@ -776,27 +832,53 @@ $("voice").onclick = () => {
 $("mic").onclick = () => {
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Rec) return error("Voice input unavailable in this browser.");
-  let rec = new Rec();
-  rec.lang = "en-IN";
+  if (recording) {
+    recording.abort();
+    return;
+  }
+  let rec = (recording = new Rec());
+  rec.interimResults = true;
+  rec.lang = $("lang").value;
   rec.onresult = (e) => {
-    $("input").value = e.results[0][0].transcript;
+    voiceDraft = true;
+    $("input").value = Array.from(e.results, (x) => x[0].transcript).join(" ");
     $("input").focus();
   };
   rec.onerror = () =>
     error("Couldn’t capture speech. Check microphone permissions.");
-  rec.onstart = () => ($("status").textContent = "Listening…");
-  rec.onend = statusLabel;
+  rec.onstart = () => {
+    $("mic").classList.add("listening");
+    $("status").textContent = "Listening…";
+  };
+  rec.onend = () => {
+    recording = null;
+    $("mic").classList.remove("listening");
+    statusLabel();
+  };
   rec.start();
 };
 function statusLabel() {
   $("status").textContent = planner + " · Demo delivery";
 }
-function track([id, s, timeline = []]) {
+let ticker;
+function track([id, s, timeline = [], finish, total]) {
+  clearInterval(ticker);
   let p = $("tracking");
   p.hidden = false;
   p.replaceChildren();
   node(p, "h3", "Order " + id);
-  node(p, "p", s.replaceAll("_", " "));
+  node(p, "p", s.replaceAll("_", " ") + " · " + money(total));
+  if (s !== "CANCELLED" && s !== "DELIVERED") {
+    const timer = node(p, "small");
+    function updateTime() {
+      timer.textContent =
+        "Demo delivery · " +
+        Math.max(0, Math.ceil(finish - Date.now() / 1000)) +
+        "s remaining";
+    }
+    updateTime();
+    ticker = setInterval(updateTime, 1000);
+  }
   for (const e of timeline)
     node(
       p,
@@ -853,11 +935,12 @@ async function start() {
   statusLabel();
   await refresh();
   events();
-  await suggestions();
+  await Promise.all([suggestions(), discoverMore()]);
+  rankTaste();
   if (code) await join();
 }
 window.addEventListener("offline", () =>
   error("Offline. Reconnect before ordering."),
 );
 window.addEventListener("online", () => refresh().catch(error));
-start().catch(error);
+window.addEventListener("DOMContentLoaded", () => start().catch(error));

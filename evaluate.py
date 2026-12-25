@@ -2,6 +2,7 @@
 
 import json, csv, math
 from collections import Counter
+from datetime import datetime, timezone
 import os
 import statistics
 import time
@@ -134,6 +135,8 @@ def run(case):
     c.close()
     return dict(
         id=case["id"],
+        response=reply,
+        quantity=[x["quantity"] for x in lines],
         success=bool(ok and not violations),
         reason=reason,
         violations=violations,
@@ -164,6 +167,8 @@ if __name__ == "__main__":
             print(row, flush=True)
     summary = dict(
         tasks=len(rows),
+        completed_utc=datetime.now(timezone.utc).isoformat(),
+        release=os.getenv("BENCH_RELEASE", "genie-3"),
         passed=sum(r["success"] for r in rows),
         constraint_violations=sum(len(r["violations"]) for r in rows),
         average_calls=round(statistics.mean(r["calls"] for r in rows), 2),

@@ -6,6 +6,9 @@
     <title>Twiggy Genie • Food ordering</title>
     <link rel="stylesheet" href="/assets/style.css" />
     <script defer src="/assets/ui.js"></script>
+    <link rel="preload" as="image" href="/assets/hero.webp" />
+    <link rel="stylesheet" href="/assets/explore.css" />
+    <script defer src="/assets/explore.js"></script>
   </head>
   <body>
     <svg style="display: none" aria-hidden="true">
@@ -198,7 +201,7 @@
             <svg class="ico" aria-hidden="true">
               <use href="#i-message-circle" />
             </svg>
-            Genie chat
+            Ask Genie
           </button>
           <button id="history">
             <svg class="ico" aria-hidden="true">
@@ -208,6 +211,15 @@
           </button>
         </div>
         <div class="grow"></div>
+        <button id="searchBtn" aria-label="Search dishes and restaurants">
+          <svg class="ico"><use href="#i-search" /></svg><span>Search</span>
+        </button>
+        <button id="party" class="plain">
+          <svg class="ico"><use href="#i-users-round" /></svg>Group order
+        </button>
+        <button id="basket" class="plain" aria-label="View cart">
+          <svg class="ico"><use href="#i-shopping-bag" /></svg><span>0</span>
+        </button>
         <button id="location" class="plain">
           <svg class="ico" aria-hidden="true"><use href="#i-map-pin" /></svg>
           <span id="city">Location</span
@@ -244,7 +256,7 @@
                 <svg class="ico" aria-hidden="true">
                   <use href="#i-sparkles" />
                 </svg>
-                Genie chat
+                Ask Genie
               </h2>
               <button class="link" id="back">
                 <svg class="ico" aria-hidden="true">
@@ -295,7 +307,7 @@
                 </svg>
                 Under 30 min
               </button>
-              <button data-text="Surprise me">
+              <button data-text="Decide for me">
                 <svg class="ico" aria-hidden="true">
                   <use href="#i-sparkles" />
                 </svg>
@@ -309,56 +321,72 @@
               </button>
             </div>
             <div class="row meta">
-              <button id="voice" class="link">Read aloud · Off</button
+              <select id="lang" aria-label="Speech language">
+                <option value="en-IN">English / Hinglish</option>
+                <option value="hi-IN">हिन्दी</option>
+                <option value="te-IN">తెలుగు</option></select
+              ><button id="voice" class="link">Read aloud · Off</button
               ><span id="status">Connecting…</span>
             </div>
           </div>
         </div>
-        <section id="inspire">
-          <div class="row">
-            <h2 id="pickTitle">Picked for you</h2>
-            <div class="controls">
-              <button class="link" id="all">
-                View all
+        <div id="discoverMore">
+          <section id="moods">
+            <div class="row">
+              <h2>What’s on your mind?</h2>
+              <button class="link" id="browse">Explore all</button>
+            </div>
+            <div id="categories" class="rail"></div>
+          </section>
+          <section id="inspire">
+            <div class="row">
+              <h2 id="pickTitle">Picked for you</h2>
+              <div class="controls">
+                <button class="link" id="all">
+                  View all
+                  <svg class="ico" aria-hidden="true">
+                    <use href="#i-arrow-right" />
+                  </svg></button
+                ><button id="prev" aria-label="Previous picks">
+                  <svg class="ico" aria-hidden="true">
+                    <use href="#i-chevron-left" />
+                  </svg></button
+                ><button id="refresh" aria-label="Next picks">
+                  <svg class="ico" aria-hidden="true">
+                    <use href="#i-chevron-right" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="filters" id="filters">
+              <button aria-pressed="true">All</button
+              ><button>
                 <svg class="ico" aria-hidden="true">
-                  <use href="#i-arrow-right" />
-                </svg></button
-              ><button id="prev" aria-label="Previous picks">
-                <svg class="ico" aria-hidden="true">
-                  <use href="#i-chevron-left" />
-                </svg></button
-              ><button id="refresh" aria-label="Next picks">
-                <svg class="ico" aria-hidden="true">
-                  <use href="#i-chevron-right" />
+                  <use href="#i-flame" />
                 </svg>
+                Spicy</button
+              ><button>
+                <svg class="ico" aria-hidden="true">
+                  <use href="#i-clock-3" />
+                </svg>
+                Fast delivery</button
+              ><button>
+                <svg class="ico" aria-hidden="true">
+                  <use href="#i-badge-indian-rupee" />
+                </svg>
+                Under ₹200</button
+              ><button>
+                <svg class="ico" aria-hidden="true"><use href="#i-leaf" /></svg>
+                Jain
               </button>
             </div>
-          </div>
-          <div class="filters" id="filters">
-            <button aria-pressed="true">All</button
-            ><button>
-              <svg class="ico" aria-hidden="true"><use href="#i-flame" /></svg>
-              Spicy</button
-            ><button>
-              <svg class="ico" aria-hidden="true">
-                <use href="#i-clock-3" />
-              </svg>
-              Fast delivery</button
-            ><button>
-              <svg class="ico" aria-hidden="true">
-                <use href="#i-badge-indian-rupee" />
-              </svg>
-              Under ₹200</button
-            ><button>
-              <svg class="ico" aria-hidden="true"><use href="#i-leaf" /></svg>
-              Jain
-            </button>
-          </div>
-          <div id="picks"></div>
-          <small id="disclaimer"
-            >Illustrative images · Delivery times are estimates</small
-          >
-        </section>
+            <div id="picks"></div>
+            <small id="disclaimer"
+              >Illustrative images · Delivery times are estimates</small
+            >
+          </section>
+          <div id="extra"></div>
+        </div>
       </section>
       <aside id="side">
         <section class="card bag">
@@ -393,6 +421,14 @@
             Invite friends
           </button>
         </section>
+        <div class="planbox">
+          <h3>
+            <svg class="ico"><use href="#i-sparkles" /></svg> Genie meal planner
+          </h3>
+          <p>Compare meals by price, speed and rating.</p>
+          <button id="optimize">Plan a meal</button
+          ><button id="decide" class="link">Decide for me</button>
+        </div>
         <section id="tracking" class="card" hidden></section>
         <section class="card settings">
           <div class="row">
@@ -415,7 +451,10 @@
             ></small
           >
         </section>
-        <button class="plain" id="results">View evaluation results</button>
+        <div class="lab">
+          <button class="plain" id="results">Evaluations</button
+          ><button id="lab" class="plain">Explore MCP</button>
+        </div>
       </aside>
     </main>
     <button id="dock" hidden>

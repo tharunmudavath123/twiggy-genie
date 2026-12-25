@@ -14,11 +14,14 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from pydantic import BaseModel, Field
 
 from agent import respond
+from storage import pool
+from commerce import STEP
 from commerce import Profile, account, db, digest, mcp, nonce, track_order, uid
 from groups import router
 
@@ -34,6 +37,9 @@ async def lifespan(app):
                 c.execute("DELETE FROM invites WHERE expires<=?", (time.time(),))
                 c.execute(
                     "DELETE FROM contributions WHERE invite NOT IN (SELECT hash FROM invites)"
+                )
+                c.execute(
+                    "DELETE FROM transcript WHERE session_hash NOT IN (SELECT hash FROM sessions)"
                 )
                 active = {r[0] for r in c.execute("SELECT hash FROM sessions")}
             for k in list(locks):
@@ -54,6 +60,8 @@ async def lifespan(app):
             yield
         finally:
             clock.cancel()
+            if pool:
+                pool.close()
             task.cancel()
 
 
@@ -93,9 +101,9 @@ def create(p, email=None, pw=None):
         return issue(
             c,
             c.execute(
-                "INSERT INTO users(profile,email,password) VALUES(?,?,?)",
+                "INSERT INTO users(profile,email,password) VALUES(?,?,?) RETURNING id",
                 (p.model_dump_json(), email, pw),
-            ).lastrowid,
+            ).fetchone()[0],
         )
 
 
@@ -177,11 +185,13 @@ async def commerce_api(name: str, args: dict):
 
 
 class Message(BaseModel):
+    approval: str | None = Field(None, max_length=64)
     text: str = Field(min_length=1, max_length=600)
 
 
-states = {}
-locks = {}
+from experience import states, locks, preferences, router as experience_router
+
+app.include_router(experience_router)
 
 
 @app.post("/api/chat")
@@ -192,6 +202,9 @@ async def chat(msg: Message, request: Request):
         key = digest(request.state.token)
         async with locks.setdefault(key, asyncio.Lock()):
             state = states.setdefault(key, {})
+            with db() as c:
+                state["taste"] = preferences(c)
+            calls = 0
             try:
                 async with httpx.AsyncClient(
                     transport=httpx.ASGITransport(app=app),
@@ -204,6 +217,12 @@ async def chat(msg: Message, request: Request):
                             await session.initialize()
 
                             async def call(name, **args):
+                                nonlocal calls
+                                calls += 1
+                                if calls > 8:
+                                    raise ValueError(
+                                        "Too many steps. Please try a simpler request."
+                                    )
                                 started = time.monotonic()
                                 public = {
                                     k: v
@@ -252,12 +271,39 @@ async def chat(msg: Message, request: Request):
                                 return r.structuredContent
 
                             try:
+                                if msg.approval and msg.approval != digest(
+                                    (state.get("ticket") or {}).get(
+                                        "confirmation_id", ""
+                                    )
+                                ):
+                                    raise ValueError(
+                                        "This approval is outdated. Review your cart again."
+                                    )
                                 reply = await respond(msg.text, call, state, queue.put)
                             except ValueError as e:
                                 reply = str(e)
+                with db() as c:
+                    row = c.execute(
+                        "SELECT entries FROM transcript WHERE session_hash=?", (key,)
+                    ).fetchone()
+                    history = json.loads(row[0]) if row else []
+                    history.append({"question": msg.text, "answer": reply})
+                    c.execute(
+                        "INSERT INTO transcript VALUES(?,?) ON CONFLICT(session_hash) DO UPDATE SET entries=excluded.entries",
+                        (key, json.dumps(history[-15:])),
+                    )
+                ticket = state.get("ticket")
                 await queue.put(
                     {
+                        "summary": {
+                            k: v for k, v in ticket.items() if k != "confirmation_id"
+                        }
+                        if ticket
+                        else None,
                         "text": reply,
+                        "approval": digest(ticket["confirmation_id"])
+                        if ticket
+                        else None,
                         "preview": (state.get("ticket") or {}).get("revision"),
                         "eta_limit": state.get("filters", {}).get("max_eta"),
                         "cap": state.get("cap"),
@@ -304,7 +350,14 @@ async def events(request: Request):
                     last = o.order_id, o.status
                     yield (
                         "data: "
-                        + json.dumps([*last, [e.model_dump() for e in o.events]])
+                        + json.dumps(
+                            [
+                                *last,
+                                [e.model_dump() for e in o.events],
+                                o.events[0].at + 4 * STEP,
+                                o.cart.total,
+                            ]
+                        )
                         + "\n\n"
                     )
             except ValueError:
@@ -316,14 +369,32 @@ async def events(request: Request):
 
 
 app.include_router(router)
-app.mount("/assets", StaticFiles(directory="assets"), name="assets")
+
+
+class Assets(StaticFiles):
+    async def get_response(self, path, scope):
+        result = await super().get_response(path, scope)
+        result.headers["Cache-Control"] = (
+            "public, max-age=604800"
+            if path.endswith((".webp", ".woff2"))
+            else "no-cache"
+        )
+        return result
+
+
+app.mount("/assets", Assets(directory="assets"), name="assets")
 
 
 @app.get("/readyz")
 def ready():
     with db() as c:
         c.execute("SELECT 1 FROM events LIMIT 1")
-    return {"restaurants": len(R), "dishes": len(D), "release": "guarded-2"}
+    return {
+        "restaurants": len(R),
+        "dishes": len(D),
+        "release": "genie-3",
+        "storage": "postgres" if pool else "sqlite",
+    }
 
 
 @app.get("/healthz")
@@ -331,6 +402,17 @@ def health():
     with db() as c:
         c.execute("SELECT 1")
     return {"status": "ok", "model_configured": bool(os.getenv("LLM_API_KEY"))}
+
+
+@app.get("/api/evidence/{kind}")
+def evidence(kind: str):
+    if kind not in ("results", "hosted"):
+        raise HTTPException(404, "Unknown run")
+    data = json.loads(Path(kind + ".json").read_text())
+    tasks = json.loads(Path("data/intents.json").read_text())
+    for row, case in zip(data["results"], tasks, strict=True):
+        row.update(text=case["text"], expect=case["expect"])
+    return data
 
 
 @app.get("/api/report")
@@ -359,6 +441,9 @@ def limited(scope):
         "/api/eval/token",
         "/api/chat",
         "/api/group",
+        "/api/plans",
+        "/api/party",
+        "/api/discovery",
     ):
         return False
     key = ((scope.get("client") or ["unknown"])[0], path)
@@ -384,6 +469,12 @@ class Auth:
         self.inner = inner
 
     async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            length = Request(scope).headers.get("content-length", "0")
+            if not length.isdigit() or len(length) > 10 or int(length) > 65536:
+                return await JSONResponse({"code": "BODY_TOO_LARGE"}, 413)(
+                    scope, receive, send
+                )
         if scope["type"] == "http" and limited(scope):
             return await JSONResponse(
                 {"detail": "Slow down and try again in a minute."}, 429
@@ -447,4 +538,30 @@ class Auth:
             uid.reset(reset)
 
 
-app = Auth(app)
+compressed = GZipMiddleware(app, minimum_size=1300, compresslevel=4)
+original_app = app
+
+
+async def compress_reads(scope, receive, send):
+    handler = (
+        compressed
+        if scope["type"] == "http"
+        and scope["path"]
+        in (
+            "/",
+            "/api/discovery",
+            "/api/plans",
+            "/api/evidence/results",
+            "/api/evidence/hosted",
+            "/assets/ui.js",
+            "/assets/explore.js",
+            "/assets/style.css",
+            "/assets/explore.css",
+            "/assets/lab.js",
+        )
+        else original_app
+    )
+    await handler(scope, receive, send)
+
+
+app = Auth(compress_reads)

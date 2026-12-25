@@ -2,7 +2,7 @@
 set -eu
 dir=$(mktemp -d)
 export DB="$dir/test.db"
-unset LLM_API_KEY
+unset LLM_API_KEY DATABASE_URL
 python -m unittest
 python -m uvicorn app:app --port 8000 >"$dir/server.log" 2>&1 &
 pid=$!

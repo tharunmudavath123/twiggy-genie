@@ -1,6 +1,6 @@
 """Optional model extracts parameters. No credentials, receipts or catalogue prose enter the prompt."""
 
-import os, json, asyncio
+import os, json, asyncio, time
 from typing import Literal
 
 import httpx
@@ -33,6 +33,7 @@ class Intent(BaseModel):
 
 
 async def extract(text, emit):
+    started = time.monotonic()
     key = os.getenv("LLM_API_KEY")
     if not key:
         return Intent()
@@ -49,7 +50,7 @@ async def extract(text, emit):
         "messages": [
             {
                 "role": "system",
-                "content": "Parse food requests including Hindi and Hinglish. query is a short English dish name only, never a restaurant or adjective. A cuisine or any explicit food constraint alone is sufficient. For generic food requests leave query empty and clarify false. For vague or non-food input set clarify. Exclude allergens only when the user wants to avoid them. No actions.",
+                "content": "Parse English, Hindi, Hinglish and Telugu food requests. Use previous filters only to resolve references. Never guess serving count or food names. query is a short English dish name only, never a restaurant or adjective. A cuisine or any explicit food constraint alone is sufficient. For generic food requests leave query empty and clarify false. For vague or non-food input set clarify. Exclude allergens only when the user wants to avoid them. No actions.",
             },
             {"role": "user", "content": text},
         ],
@@ -110,6 +111,8 @@ async def extract(text, emit):
         await emit(
             {
                 "planner": "model",
+                "provider_ms": round(1000 * (time.monotonic() - started)),
+                "attempts": 1,
                 "usd": price,
                 "input_tokens": usage.get("prompt_tokens"),
                 "output_tokens": usage.get("completion_tokens"),
@@ -124,6 +127,19 @@ async def extract(text, emit):
         TypeError,
         KeyError,
         IndexError,
-    ):
-        await emit({"planner": "fallback", "usd": None})
+    ) as err:
+        reason = (
+            "http_" + str(err.response.status_code)
+            if isinstance(err, httpx.HTTPStatusError)
+            else type(err).__name__
+        )
+        await emit(
+            {
+                "planner": "fallback",
+                "reason": reason,
+                "usd": None,
+                "attempts": 1,
+                "provider_ms": round(1000 * (time.monotonic() - started)),
+            }
+        )
         return Intent()

@@ -1,0 +1,399 @@
+"""Profile-aware discovery, selection and bounded meal planning."""
+
+from collections import Counter, defaultdict
+import json, time
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+from commerce import (
+    D,
+    R,
+    MENUS,
+    db,
+    uid,
+    account,
+    dish,
+    safe,
+    normalize,
+    dietType,
+    add_to_cart,
+    digest,
+)
+
+router = APIRouter()
+states = {}
+locks = {}
+
+
+class Taste(BaseModel):
+    favorites: list[str] = Field(default_factory=list, max_length=100)
+    cuisines: list[str] = Field(default_factory=list, max_length=10)
+    spice: int = Field(0, ge=0, le=5)
+    since: float = 0
+
+
+def preferences(c):
+    row = c.execute(
+        "SELECT settings FROM tastes WHERE owner=?", (uid.get(),)
+    ).fetchone()
+    prefs = Taste.model_validate_json(row[0]) if row else Taste()
+    purchases = [
+        json.loads(x[0])["cart"]
+        for x in c.execute(
+            "SELECT receipt FROM orders WHERE user=? AND cancelled=0 AND created>? ORDER BY created DESC LIMIT 40",
+            (uid.get(), prefs.since),
+        )
+    ]
+    frequent = Counter(o["items"][0]["restaurant_id"] for o in purchases)
+    totals = [o["total"] for o in purchases]
+    return dict(
+        **prefs.model_dump(),
+        frequent=[k for k, v in frequent.most_common(3)],
+        range=[min(totals), max(totals)] if totals else [],
+        recent=purchases[:4],
+    )
+
+
+@router.put("/api/taste")
+def change(t: Taste, reset: bool = False):
+    if any(k not in D for k in t.favorites) or any(
+        k not in {r["cuisine"] for r in R.values()} for k in t.cuisines
+    ):
+        raise HTTPException(422, "Unknown dish or cuisine")
+    with db() as c:
+        t.since = time.time() if reset else preferences(c)["since"]
+        c.execute(
+            "INSERT INTO tastes VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET settings=excluded.settings",
+            (uid.get(), t.model_dump_json()),
+        )
+        return preferences(c)
+
+
+def allowed(p, session, restaurant="", include_closed=False):
+    filters = session.get("filters", {})
+    cap = min(p.budget, session.get("cap", p.budget))
+    for rid, r in R.items():
+        if (
+            restaurant
+            and rid != restaurant
+            or r["city"] != p.city
+            or not (r["is_open"] or include_closed)
+        ):
+            continue
+        for d in MENUS[rid]:
+            if (
+                not safe(d, p.diet, p.allergens)
+                or not safe(
+                    d,
+                    filters.get("diet", "nonveg"),
+                    filters.get("exclude_allergens", []),
+                )
+                or filters.get("veg")
+                and d["veg_type"] != "veg"
+                or d["price"] > cap
+            ):
+                continue
+            x = dish(d, p)
+            if x["eta_minutes"] <= filters.get("max_eta", 99999):
+                yield x
+
+
+def session(request):
+    return states.get(digest(request.state.token), {})
+
+
+@router.get("/api/discovery")
+def discover(request: Request, q: str = "", restaurant: str = "", offset: int = 0):
+    with db() as c:
+        _, p, _ = account(c)
+        taste = preferences(c)
+    grouped = defaultdict(list)
+    for x in allowed(p, session(request), restaurant, True):
+        r = R[x["restaurant_id"]]
+        if (
+            q.casefold().strip()
+            in (r["name"] + " " + r["cuisine"] + " " + x["name"]).casefold()
+        ):
+            grouped[r["id"]].append(x)
+    restaurants = []
+    categories = {}
+    eligible = []
+    for k, items in grouped.items():
+        r = R[k]
+        prices = [d["price"] for d in items]
+        items.sort(key=lambda d: (-d["rating"], d["price"]))
+        restaurants.append(
+            dict(
+                id=k,
+                name=r["name"],
+                rating=r["rating"],
+                cuisine=r["cuisine"],
+                open=r["is_open"],
+                photo=items[0]["name"],
+                km=items[0]["distance_km"],
+                eta=min(d["eta_minutes"] for d in items),
+                low=min(prices),
+                high=max(prices),
+                count=len(items),
+            )
+        )
+        if r["is_open"]:
+            eligible.extend(items)
+            categories.setdefault(r["cuisine"], items[0]["name"])
+            for d in items:
+                for word in ["Dosa", "Paneer", "Biryani", "Paratha", "Rice", "Idli"]:
+                    if word in d["name"]:
+                        categories.setdefault(word, d["name"])
+        elif restaurant:
+            eligible.extend(items)
+    restaurants.sort(key=lambda r: (not r["open"], -r["rating"], r["km"]))
+    eligible.sort(key=lambda d: (-d["rating"], d["price"]))
+    if q or restaurant:
+        start = max(offset, 0)
+        return dict(
+            restaurants=restaurants,
+            dishes=eligible[start : start + 30],
+            count=len(eligible),
+        )
+
+    def distinct(seq, n=5):
+        unique = {}
+        for x in seq:
+            unique.setdefault(x["name"].split(" (")[0], x)
+            if len(unique) == n:
+                break
+        return list(unique.values())
+
+    cheap = {
+        str(i): distinct([d for d in eligible if d["price"] < i])
+        for i in (100, 200, 300)
+    }
+    return dict(
+        restaurants=restaurants,
+        categories=categories,
+        cheap=cheap,
+        fast=distinct(sorted(eligible, key=lambda d: d["eta_minutes"])),
+        taste=taste,
+        saved=[d for d in eligible if d["id"] in taste["favorites"]],
+        cuisines=sorted({r["cuisine"] for r in R.values()}),
+    )
+
+
+class Meal(BaseModel):
+    people: int = Field(2, ge=1, le=12)
+    budget: int = Field(500, ge=1, le=100000)
+    minutes: int = Field(180, ge=1, le=600)
+    cuisine: str = ""
+    min_spice: int = Field(1, ge=1, le=5)
+    diet: dietType = "nonveg"
+    avoid: list[str] = []
+    restaurant: str = ""
+
+
+def optimize(p, s, m, taste, guests=()):
+    cap = min(p.budget, s.get("cap", p.budget), m.budget)
+    avoid = normalize(m.avoid)
+    groups = defaultdict(list)
+    for x in allowed(p, s, m.restaurant):
+        rid = x["restaurant_id"]
+        if (
+            x["price"] <= cap
+            and x["eta_minutes"] <= m.minutes
+            and x["spice_level"] >= m.min_spice
+            and (not m.cuisine or R[rid]["cuisine"] == m.cuisine)
+            and safe(x, m.diet, avoid)
+            and all(safe(x, g.diet, g.allergens) for g in guests)
+        ):
+            groups[rid].append(x)
+    solutions = []
+    # Bounded beam per restaurant. Retain extremes for each objective and variety.
+    for rid, items in groups.items():
+        lookup = {x["id"]: x for x in items}
+        beam = {(): (0, 0, 0, 0)}
+        for _ in range(m.people):
+            candidates = {}
+            for ids, (price, eta, rating, bonus) in beam.items():
+                for d in items:
+                    cost = price + d["price"]
+                    if cost > cap:
+                        continue
+                    key = tuple(sorted((*ids, d["id"])))
+                    if key not in candidates:
+                        pref = (
+                            (d["id"] in taste["favorites"])
+                            + (R[rid]["cuisine"] in taste["cuisines"])
+                            + (taste["spice"] == d["spice_level"])
+                        )
+                        candidates[key] = (
+                            cost,
+                            max(eta, d["eta_minutes"]),
+                            rating + d["rating"],
+                            bonus + pref,
+                        )
+
+            def rank(k, idx):
+                total, eta, rating, bonus = candidates[k]
+                return (
+                    (total, eta, -rating)[idx],
+                    -len({lookup[i]["name"].split(" (")[0] for i in k}),
+                    -bonus,
+                    total,
+                    -rating,
+                    k,
+                )
+
+            beam = {
+                k: candidates[k]
+                for idx in range(3)
+                for k in sorted(candidates, key=lambda k: rank(k, idx))[:6]
+            }
+            if not beam:
+                break
+        for ids, (total, eta, rating, bonus) in beam.items():
+            solutions.append(
+                dict(
+                    items=[
+                        dict(lookup[i], quantity=n) for i, n in Counter(ids).items()
+                    ],
+                    total=total,
+                    eta=eta,
+                    remaining=cap - total,
+                    rating=round(rating / m.people, 2),
+                    people=m.people,
+                    preference=bonus,
+                    restaurant=R[rid]["name"],
+                )
+            )
+    selected = []
+    for title, metric in [
+        ("Best value", lambda x: x["total"]),
+        ("Fastest", lambda x: x["eta"]),
+        ("Highest rated", lambda x: -x["rating"]),
+    ]:
+        if not solutions:
+            break
+        winner = min(
+            solutions,
+            key=lambda x: (
+                metric(x),
+                -len(x["items"]),
+                -x["preference"],
+                x["total"],
+                x["eta"],
+                -x["rating"],
+            ),
+        )
+        if winner not in selected:
+            winner["title"] = title
+            selected.append(winner)
+        else:
+            winner["title"] += " · " + title
+    return selected
+
+
+@router.post("/api/plans")
+def plans(request: Request, m: Meal):
+    with db() as c:
+        _, p, _ = account(c)
+        taste = preferences(c)
+    try:
+        return optimize(p, session(request), m, taste)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+class Selection(BaseModel):
+    revision: int
+    items: dict[str, int] = Field(max_length=25)
+    replace: bool = False
+    plan: Meal | None = None
+
+
+@router.post("/api/select")
+async def select(request: Request, a: Selection):
+    import asyncio
+
+    key = digest(request.state.token)
+    async with locks.setdefault(key, asyncio.Lock()):
+        s = session(request)
+        with db() as c:
+            _, p, cart = account(c)
+            taste = preferences(c)
+        if a.plan:
+            if not any(
+                {x["id"]: x["quantity"] for x in plan["items"]} == a.items
+                for plan in optimize(p, s, a.plan, taste)
+            ):
+                raise HTTPException(409, "Plan changed. Recalculate before adding.")
+        if not a.replace:
+            for k, v in cart.items():
+                a.items[k] = a.items.get(k, 0) + v
+        eligible = {x["id"] for x in allowed(p, s)}
+        if any(i not in eligible for i in a.items):
+            raise HTTPException(
+                409,
+                "That selection conflicts with your profile, budget, availability or time limit.",
+            )
+        if sum(D[i]["price"] * n for i, n in a.items.items()) > s.get("cap", p.budget):
+            raise HTTPException(
+                409,
+                "This exceeds your chat budget. Reduce the quantity or clear the cart.",
+            )
+        try:
+            if not a.items:
+                result = add_to_cart("", mode="clear", revision=a.revision)
+            else:
+                result = add_to_cart(
+                    "", items=a.items, replace_cart=True, revision=a.revision
+                )
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+        s.pop("ticket", None)
+        if not a.items:
+            s.clear()
+        return result
+
+
+@router.get("/api/messages")
+def messages(request: Request):
+    with db() as c:
+        row = c.execute(
+            "SELECT entries FROM transcript WHERE session_hash=?",
+            (digest(request.state.token),),
+        ).fetchone()
+        return json.loads(row[0]) if row else []
+
+
+def plans_for_chat(t, s):
+    import re
+
+    with db() as c:
+        _, p, _ = account(c)
+    people = re.search(r"for (two|three|four|\d+)", t)
+    eta = re.search(r"(\d+)\s*min", t)
+    count = {"two": 2, "three": 3, "four": 4}.get(people[1], people[1]) if people else 2
+    avoid = [
+        x
+        for x in (
+            "peanut",
+            "nuts",
+            "milk",
+            "shellfish",
+            "gluten",
+            "soy",
+            "dairy",
+            "egg",
+        )
+        if re.search(r"(?:no |without |avoid |allergic to )" + x, t)
+    ]
+    m = Meal(
+        people=int(count),
+        budget=p.budget,
+        minutes=int(eta[1]) if eta else 180,
+        avoid=avoid,
+        diet="jain" if "jain" in t else "veg" if "veg" in t else "nonveg",
+        min_spice=4 if "spicy" in t else 1,
+        cuisine=next(
+            (r["cuisine"] for r in R.values() if r["cuisine"].lower() in t), ""
+        ),
+    )
+    return [dict(x, request=m.model_dump()) for x in optimize(p, s, m, s["taste"])]

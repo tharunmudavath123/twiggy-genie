@@ -5,8 +5,10 @@ from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 import httpx
 
+os.environ.pop("DATABASE_URL", None)
 tmp = tempfile.TemporaryDirectory()
-os.environ["DB"] = tmp.name + "/test.db"
+if "storage" not in __import__("sys").modules:
+    os.environ["DB"] = tmp.name + "/test.db"
 from commerce import (
     D,
     R,

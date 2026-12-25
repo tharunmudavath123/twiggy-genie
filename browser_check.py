@@ -12,10 +12,12 @@ with sync_playwright() as p:
     t.wait_for_timeout(500)
     t.screenshot(path="home.png", full_page=True)
     t.click("#all")
-    assert t.locator(".pick").count() > 3
-    t.get_by_role("button", name="Under ₹200", exact=True).click()
-    assert all(int(x[1:]) < 200 for x in t.locator(".price strong").all_text_contents())
-    t.locator(".foodinfo").first.click()
+    assert t.locator("#picks .pick").count() > 3
+    t.locator("#filters").get_by_role("button", name="Under ₹200", exact=True).click()
+    assert all(
+        int(x[1:]) < 200 for x in t.locator("#picks .price strong").all_text_contents()
+    )
+    t.locator("#picks .foodinfo").first.click()
     t.wait_for_selector("#panel .photo")
     t.click("#close")
     t.locator("#filters button").first.click()
@@ -42,7 +44,10 @@ with sync_playwright() as p:
     t.fill('input[name="budget"]', "1500")
     t.click("#panel .primary")
     t.wait_for_selector(".pick")
-    t.locator(".pick .add").first.click()
+    t.locator("#picks .add").first.click()
+    t.wait_for_function("document.getElementById('count').textContent==='1'")
+    assert t.is_visible("#inspire") and t.is_hidden("#yes")
+    t.click("#preview")
     t.wait_for_selector("#yes")
     t.click("#invite")
     t.click("#panel .primary")
