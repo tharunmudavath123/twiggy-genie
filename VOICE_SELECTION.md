@@ -54,3 +54,9 @@ The opt-in interruption detector measures sustained audio energy. Background noi
 3. Say “I want Masala Dosa.” If asked for the portion, say “Large”. Alternatively start with “First one”. Verify one item and the preview.
 4. Say “Make it two.” Show the budget warning, then say “Keep it one.” Read the refreshed total.
 5. Use the visible approval button after review or speak the current confirmation challenge when enabled. Show the receipt and tracking. Use only isolated demo accounts.
+
+## Further isolation checks
+
+The final local 40-intent rerun averaged 151.6 ms with p50 136 ms and p95 301 ms. An isolated PostgreSQL 16.2 server and application process restarted between “show dosas under 300”, “first one” and “show my cart”. Readiness reported postgres each time. The second turn used the original list and produced a ₹272 preview. The third recovered the same cart and generated a new preview. Production remains unchanged.
+
+The controlled voice journey was repeated at all seven widths. A parallel 1024 px run timed out while observing a transient speaking state after checkout. It passed alone. The test now starts interruption audio only after observing playback.

@@ -14,7 +14,8 @@ with sync_playwright() as p:
       const ctx=new AudioContext(), dest=ctx.createMediaStreamDestination(),stream=dest.stream;
       if(window.trigger) {
         stream.getAudioTracks()[0].getSettings=()=>({echoCancellation:true});
-        const tone=ctx.createOscillator();tone.connect(dest);tone.start();tone.stop(ctx.currentTime+1);
+        const tone=ctx.createOscillator();tone.connect(dest);
+        window.interruptReply=()=>{tone.start();tone.stop(ctx.currentTime+1)};
         window.trigger=false;
       }
       tracks.push(...stream.getTracks());return stream
@@ -116,6 +117,9 @@ with sync_playwright() as p:
     assert t.locator("#vCart .vFood").count() == 0
     t.evaluate("vInterrupt.checked=true;window.trigger=true;window.hold=true;say('show dosa')")
     wait("SPEAKING")
+    # Start the test audio only after the observer has seen playback begin.
+    t.wait_for_function("typeof window.interruptReply === 'function'")
+    t.evaluate("window.interruptReply()")
     wait("LISTENING")
     assert t.evaluate("window.cancelled && !window.trigger")
     t.evaluate("say('first one')")
