@@ -307,11 +307,15 @@ def voice_command(msg, state):
     if (
         not ticket
         and state.get("phase") in PHASES
-        and resolve(corrections(t), state) is not None
+        and (resolve(corrections(t), state) is not None or state.get("meal_choices"))
     ):
         if v.source in ("review", "card") or (v.confidence or 0) >= 0.83:
             return msg.text
         raise ValueError("Please review the dish before adding it.")
+    if re.fullmatch(r"wait[, ]+just (?:one|two|three|four|[1-9])", t):
+        if v.source == "review" or (v.confidence or 0) >= 0.83:
+            return msg.text
+        raise ValueError("Please check the quantity.")
     if re.match(
         r"^(?:yes|haan|han|ha|confirm|maybe|wait|cancel that|not yet|हाँ|हां|పుష్టి|అవును|ఖరారు|place it|okay|ok)\b",
         t,

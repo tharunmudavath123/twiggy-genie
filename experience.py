@@ -221,6 +221,8 @@ def discover(request: Request, q: str = "", restaurant: str = "", offset: int = 
 
 
 class Meal(BaseModel):
+    requested: str = Field("", max_length=80)
+    breakfast: bool = False
     complete: bool = False
     people: int = Field(2, ge=1, le=12)
     budget: int = Field(500, ge=1, le=100000)
@@ -271,8 +273,15 @@ def optimize(p, s, m, taste, guests=()):
             and all(safe(x, g.diet, g.allergens) for g in guests)
         ):
             role = course(x)
-            if m.complete and role in ("beverage", "starter", "side"):
+            if m.complete and (
+                role in ("beverage", "starter", "side")
+                or base_name(x) in ("Medu Vada", "Aloo Paratha")
+            ):
                 sides[rid].append(dict(x, course=role))
+            if m.requested and m.requested not in x["name"].lower():
+                continue
+            if m.breakfast and role != "breakfast":
+                continue
             if sweet and role != "dessert":
                 continue
             if not sweet and role not in ("main", "breakfast"):
@@ -331,7 +340,15 @@ def optimize(p, s, m, taste, guests=()):
                         (
                             d
                             for d in sides[rid]
-                            if d["course"] in roles and total + d["price"] <= cap
+                            if (
+                                d["course"] in roles
+                                or (
+                                    "side" in roles
+                                    and base_name(d) in ("Medu Vada", "Aloo Paratha")
+                                )
+                            )
+                            and base_name(d) not in {bases[i] for i in ids}
+                            and total + d["price"] <= cap
                         ),
                         key=lambda d: (d["price"], -d["rating"]),
                         default=None,
@@ -483,7 +500,18 @@ async def select(request: Request, a: Selection):
             selected=[x.model_dump() for x in result.items],
             phase="IDLE",
         )
-        for attr in ("options", "candidate", "focus", "_challenge"):
+        for attr in (
+            "options",
+            "candidate",
+            "focus",
+            "_challenge",
+            "undo",
+            "cart_action",
+            "meal_choices",
+            "clarification",
+            "results",
+            "requested",
+        ):
             s.pop(attr, None)
         with db() as c:
             c.execute(
@@ -503,7 +531,7 @@ def messages(request: Request):
         return json.loads(row[0]) if row else []
 
 
-def plans_for_chat(t, s):
+def plans_for_chat(t, s, requested="", restaurant=""):
     import re
 
     with db() as c:
@@ -526,7 +554,10 @@ def plans_for_chat(t, s):
         if re.search(r"(?:no |without |avoid |allergic to )" + x, t)
     ]
     m = Meal(
-        complete="complete meal" in t,
+        complete="complete meal" in t or "combo" in t or "breakfast" in t,
+        requested=requested,
+        restaurant=restaurant,
+        breakfast="breakfast" in t,
         people=int(count) if people or "complete meal" not in t else 1,
         budget=p.budget,
         minutes=int(eta[1]) if eta else 180,

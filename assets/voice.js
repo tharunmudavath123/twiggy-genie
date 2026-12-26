@@ -353,7 +353,7 @@
         " · " +
         d.eta_minutes +
         " min · ★ " +
-        d.rating,
+        d.rating + " · " + d.veg_type,
     );
     if (action) {
       node(
@@ -718,7 +718,8 @@
     });
   }
   function complete(raw, confidence, review = false) {
-    const text = raw.trim();
+    const text = raw.trim().replace(/^(confirm|पुष्टि|ఖరారు)\s+(\d(?:[ -]?\d){3})[.!]?$/i,
+      (_, verb, digits) => verb + " " + digits.replace(/[ -]/g, ""));
     if (!text) return fail("no-speech");
     $("vHeard").textContent = text;
     if (draft) {
@@ -931,12 +932,14 @@
         : text;
     $("vHeard").textContent = label;
     $("vReply").textContent = "";
+    const previousCards = [...$("vChoices").children];
     $("vChoices").replaceChildren();
     $("vReview").hidden = true;
     $("vPreview").hidden = true;
     let response,
       options,
       shortlist,
+      cartEdit,
       focus,
       tools = 0,
       plans;
@@ -955,8 +958,10 @@
         },
         event: (e) => {
           if (id !== seq) return;
-          if (e.tool)
+          if (e.tool) {
+            ui.dataset.conversation = e.tool === "search_restaurants" ? "SEARCHING" : e.tool === "add_to_cart" ? "UPDATING_CART" : "PROCESSING";
             state("PROCESSING", progress[e.tool] || "Working on your request…");
+          }
           if (e.finished) {
             tools += e.ms;
             stamp("Tools", tools);
@@ -965,6 +970,7 @@
           if (e.options) options = e.options;
           if (e.shortlist) {
             shortlist = e.shortlist;
+            cartEdit = e.cart_edit;
             focus = e.focus_id;
           }
           if (e.plans) plans = e.plans;
@@ -1014,18 +1020,19 @@
           result.ready,
         );
         const button = $("vChoices").lastElementChild;
+        if (cartEdit) button.lastElementChild.lastElementChild.textContent = d.restaurant + " · Select for edit";
         button.dataset.dish = d.id;
-        button.dataset.label = (result.ready ? "Review " : "Add ") + d.name;
+        button.dataset.label = (result.ready ? "Review " : cartEdit ? "Edit " : "Add ") + d.name;
 
         if (d.id === focus)
           $("vChoices").lastElementChild.classList.add("vFocused");
       }
       if (plans?.length)
-        plans.forEach((p) =>
+        plans.forEach((p, i) =>
           node(
             $("vChoices"),
             "p",
-            p.title +
+            (i + 1) + ". " + p.title +
               " · " +
               p.restaurant +
               " · " +
@@ -1052,12 +1059,22 @@
       }
       paintCart();
       last = spoken(result.answer, options, pending?.summary);
+      if (plans?.length) last = plans.map((p,i) => (i+1) + ". " + p.title + ", " + p.total + " rupees.").join(" ") + " Which plan?";
+      if (pending && engine() === "browser" && pending.challenge && !silent) {
+        const digits = pending.challenge.split("").join(", ");
+        last += localized(
+          " To approve, say confirm followed by these digits. ",
+          " पुष्टि के लिए पुष्टि बोलें और फिर ये अंक। ",
+          " ఖరారు చేయడానికి ఖరారు అని చెప్పి ఈ అంకెలు చెప్పండి. "
+        ) + digits + ".";
+      }
       if (silent) {
         showApproval();
         listen();
       } else speak(last, true, at);
     } catch (e) {
       if (id === seq) {
+        if (!response) $("vChoices").replaceChildren(...previousCards);
         fail(e);
         refresh().catch(() => {});
       }

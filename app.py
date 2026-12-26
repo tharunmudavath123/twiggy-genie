@@ -234,6 +234,9 @@ async def chat(msg: Message, request: Request):
                 state = states[key]
                 state.setdefault("phase", "IDLE")
                 state["taste"] = preferences(c)
+                state["_profile"] = account(c)[1].model_dump(
+                    include={"diet", "allergens", "city"}
+                )
             calls = 0
             began = time.monotonic()
             resolution = None
@@ -377,7 +380,7 @@ async def chat(msg: Message, request: Request):
                     snapshot = {
                         k: v
                         for k, v in state.items()
-                        if k not in ("ticket", "_challenge", "taste")
+                        if k not in ("ticket", "_challenge", "taste", "_profile")
                     }
                     if snapshot.get("phase") == "AWAITING_CONFIRMATION":
                         snapshot["phase"] = "IDLE"

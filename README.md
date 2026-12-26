@@ -2,6 +2,141 @@
 
 Order from a six-city catalogue through a conversational web app or an authenticated MCP client. The app uses the same eight MCP tools as external assistants. Delivery, addresses and payments are simulated. Use fictitious personal information.
 
+## Voice and catalogue audit · 26 December 2026
+
+[Voice upgrade preview](https://twiggy-genie-voice-upgrade.onrender.com/) · [Test results, timing and demo](RELIABILITY.md) · [How conversation state works](ARCHITECTURE.md)
+
+Try “Give me a dosa under 300”, “Masala Dosa”, “Second one”. Check the new two-item list before choosing. To hear another page say “Show more”. For an eligible native speech session, wait for the complete preview, then speak the approval phrase for that review. A bare yes cannot authorize a voice checkout. Server recognition and uncertain transcripts may require on-screen review. Use a demo profile only. Free preview storage is temporary.
+
+The web app uses menu-based display names across listings, chat, voice, cart and receipts. Raw MCP names and dataset records remain canonical. Both exact names and storefront names resolve to the same ID. Partial discovery searches use the storefront and menu so a misleading original name cannot create a false cuisine match. The profile still controls which menu items can be shown.
+
+<details><summary>All 120 restaurant names by canonical ID</summary>
+
+| ID | Source label | Web display name | City | Cuisine |
+|---|---|---|---|---|
+| R001 | Chaat Hub 1 | Tiffin Hub | Bengaluru | South Indian |
+| R002 | Dosa Express 2 | Dosa Express | Mumbai | South Indian |
+| R003 | Royal Point 3 | Wok Point | Delhi | Chinese |
+| R004 | Royal Corner 4 | Royal Biryani | Hyderabad | Biryani |
+| R005 | Tadka Junction 5 | Street Junction | Pune | Street Food |
+| R006 | Sweet House 6 | Green Bowl House | Chennai | Healthy |
+| R007 | Dosa Junction 7 | Mithai Junction | Bengaluru | Desserts |
+| R008 | Dosa Cafe 8 | Chaat Cafe | Mumbai | Street Food |
+| R009 | Dragon Express 9 | Punjab Express | Delhi | North Indian |
+| R010 | Tiffin Hub 10 | Morning Tiffins | Hyderabad | South Indian |
+| R011 | Desi Darbar 11 | Golden Wok | Pune | Chinese |
+| R012 | Desi House 12 | Desi Biryani House | Chennai | Biryani |
+| R013 | Spice Junction 13 | Chaat Junction | Bengaluru | Street Food |
+| R014 | Urban Kitchen 14 | Urban Bowls | Mumbai | Healthy |
+| R015 | Spice Kitchen 15 | Coastal Spice | Delhi | Seafood |
+| R016 | Spice Kitchen 16 | Harbour Kitchen | Hyderabad | Seafood |
+| R017 | Masala Kitchen 17 | Masala Kitchen | Pune | North Indian |
+| R018 | Masala Junction 18 | Southern Junction | Chennai | South Indian |
+| R019 | Royal Co 19 | Royal Wok | Bengaluru | Chinese |
+| R020 | Green House 20 | Biryani Garden | Mumbai | Biryani |
+| R021 | Dosa Cafe 21 | Street Cafe | Delhi | Street Food |
+| R022 | Tiffin Express 22 | Coastal Express | Hyderabad | Seafood |
+| R023 | Chaat Point 23 | Sweet Point | Pune | Desserts |
+| R024 | Urban Darbar 24 | Coastal Darbar | Chennai | Seafood |
+| R025 | Dosa Co 25 | Dhaba Central | Bengaluru | North Indian |
+| R026 | Urban Co 26 | Banana Leaf Kitchen | Mumbai | South Indian |
+| R027 | Sweet House 27 | Jade Kitchen | Delhi | Chinese |
+| R028 | Urban Express 28 | Biryani Express | Hyderabad | Biryani |
+| R029 | Tadka Junction 29 | Dakshin Cafe | Pune | South Indian |
+| R030 | Green Express 30 | Green Express | Chennai | Healthy |
+| R031 | Biryani Express 31 | Mithai Express | Bengaluru | Desserts |
+| R032 | Dosa Point 32 | Fisherman's Kitchen | Mumbai | Seafood |
+| R033 | Tadka Express 33 | Tadka Express | Delhi | North Indian |
+| R034 | Chaat Darbar 34 | Tiffin Darbar | Hyderabad | South Indian |
+| R035 | Dosa Point 35 | Wok House | Pune | Chinese |
+| R036 | Sweet Kitchen 36 | Biryani Kitchen | Chennai | Biryani |
+| R037 | Urban Co 37 | Urban Chaat | Bengaluru | Street Food |
+| R038 | Dosa Point 38 | Harvest Bowls | Mumbai | Healthy |
+| R039 | Sweet Kitchen 39 | Sweet Kitchen | Delhi | Desserts |
+| R040 | Sweet Express 40 | Harbour Express | Hyderabad | Seafood |
+| R041 | Dosa House 41 | Punjabi House | Pune | North Indian |
+| R042 | Biryani Co 42 | Southern Spice | Chennai | South Indian |
+| R043 | Grill Co 43 | The Copper Kadai | Bengaluru | North Indian |
+| R044 | Chaat Corner 44 | Biryani Corner | Mumbai | Biryani |
+| R045 | Chaat Corner 45 | Chaat Corner | Delhi | Street Food |
+| R046 | Royal Kitchen 46 | Garden Kitchen | Hyderabad | Healthy |
+| R047 | Coastal Point 47 | Dessert Lane | Pune | Desserts |
+| R048 | Chaat House 48 | Coastal House | Chennai | Seafood |
+| R049 | Chaat House 49 | Dhaba House | Bengaluru | North Indian |
+| R050 | Spice Point 50 | Chaat Point | Mumbai | Street Food |
+| R051 | Dosa Junction 51 | Wok Junction | Delhi | Chinese |
+| R052 | Urban Junction 52 | Biryani Junction | Hyderabad | Biryani |
+| R053 | Dosa Cafe 53 | Gully Cafe | Pune | Street Food |
+| R054 | Tiffin Corner 54 | Fresh Bowl Corner | Chennai | Healthy |
+| R055 | Desi Cafe 55 | Mithai Cafe | Bengaluru | Desserts |
+| R056 | Tadka Cafe 56 | Seaside Cafe | Mumbai | Seafood |
+| R057 | Tadka Co 57 | Green Table | Delhi | Healthy |
+| R058 | Dosa Darbar 58 | Dosa Darbar | Hyderabad | South Indian |
+| R059 | Grill Cafe 59 | Red Lantern Cafe | Pune | Chinese |
+| R060 | Masala House 60 | Dum Biryani House | Chennai | Biryani |
+| R061 | Royal Darbar 61 | Chaat Darbar | Bengaluru | Street Food |
+| R062 | Dragon Point 62 | Salad Garden | Mumbai | Healthy |
+| R063 | Tiffin Darbar 63 | Mithai Darbar | Delhi | Desserts |
+| R064 | Spice House 64 | Curry Leaf Cafe | Hyderabad | South Indian |
+| R065 | Desi Darbar 65 | Desi Darbar | Pune | North Indian |
+| R066 | Dragon Hub 66 | Mysore Kitchen | Chennai | South Indian |
+| R067 | Dragon Hub 67 | Dragon Hub | Bengaluru | Chinese |
+| R068 | Masala Cafe 68 | Biryani Cafe | Mumbai | Biryani |
+| R069 | Dragon Kitchen 69 | Gully Kitchen | Delhi | Street Food |
+| R070 | Biryani Hub 70 | Bowl Hub | Hyderabad | Healthy |
+| R071 | Tiffin Cafe 71 | Tiffin Cafe | Pune | South Indian |
+| R072 | Biryani Cafe 72 | Coastal Cafe | Chennai | Seafood |
+| R073 | Tadka Cafe 73 | Tadka Cafe | Bengaluru | North Indian |
+| R074 | Desi Kitchen 74 | Southern Table | Mumbai | South Indian |
+| R075 | Coastal Corner 75 | Wok Corner | Delhi | Chinese |
+| R076 | Tiffin Express 76 | Dum Biryani Express | Hyderabad | Biryani |
+| R077 | Green Cafe 77 | Chaat Hub | Pune | Street Food |
+| R078 | Tadka Junction 78 | Tadka Junction | Chennai | North Indian |
+| R079 | Spice Kitchen 79 | The Dessert Room | Bengaluru | Desserts |
+| R080 | Sweet Point 80 | Coastal Point | Mumbai | Seafood |
+| R081 | Sweet Kitchen 81 | Delhi Kitchen | Delhi | North Indian |
+| R082 | Green Hub 82 | The Tiffin Room | Hyderabad | South Indian |
+| R083 | Dragon Point 83 | Dragon Point | Pune | Chinese |
+| R084 | Tadka Point 84 | Biryani Point | Chennai | Biryani |
+| R085 | Sweet Corner 85 | Dosa Corner | Bengaluru | South Indian |
+| R086 | Tadka Co 86 | Fresh Leaf Kitchen | Mumbai | Healthy |
+| R087 | Dosa Co 87 | Dessert Studio | Delhi | Desserts |
+| R088 | Masala Express 88 | Ocean Spice | Hyderabad | Seafood |
+| R089 | Spice Express 89 | Spice Express | Pune | North Indian |
+| R090 | Tiffin Junction 90 | Tiffin Junction | Chennai | South Indian |
+| R091 | Sweet Junction 91 | Dragon Junction | Bengaluru | Chinese |
+| R092 | Chaat Darbar 92 | Bamboo Wok | Mumbai | Chinese |
+| R093 | Biryani Express 93 | Chaat Express | Delhi | Street Food |
+| R094 | Spice House 94 | Green House | Hyderabad | Healthy |
+| R095 | Urban Express 95 | Sweet Express | Pune | Desserts |
+| R096 | Biryani Hub 96 | Harbour Hub | Chennai | Seafood |
+| R097 | Dosa Junction 97 | Dhaba Junction | Bengaluru | North Indian |
+| R098 | Dosa Junction 98 | Dosa Junction | Mumbai | South Indian |
+| R099 | Coastal Co 99 | Coastal Kitchen | Delhi | Seafood |
+| R100 | Masala Point 100 | Biryani Palace | Hyderabad | Biryani |
+| R101 | Dosa Darbar 101 | Street Bites | Pune | Street Food |
+| R102 | Coastal Express 102 | Bowl Express | Chennai | Healthy |
+| R103 | Green Cafe 103 | Sugar Garden | Bengaluru | Desserts |
+| R104 | Chaat Express 104 | Seaside Kitchen | Mumbai | Seafood |
+| R105 | Spice Junction 105 | Spice Junction | Delhi | North Indian |
+| R106 | Tadka House 106 | The Salad Room | Hyderabad | Healthy |
+| R107 | Masala Express 107 | Wok Express | Pune | Chinese |
+| R108 | Grill Darbar 108 | Biryani Darbar | Chennai | Biryani |
+| R109 | Urban Junction 109 | Urban Junction | Bengaluru | Street Food |
+| R110 | Urban Darbar 110 | Green Kitchen | Mumbai | Healthy |
+| R111 | Sweet Co 111 | Mithai House | Delhi | Desserts |
+| R112 | Coastal Corner 112 | Coastal Corner | Hyderabad | Seafood |
+| R113 | Coastal Kitchen 113 | Northern Kitchen | Pune | North Indian |
+| R114 | Coastal Point 114 | Southern Tiffins | Chennai | South Indian |
+| R115 | Urban Point 115 | Urban Wok | Bengaluru | Chinese |
+| R116 | Tiffin Co 116 | The Biryani Room | Mumbai | Biryani |
+| R117 | Dragon Corner 117 | Street Corner | Delhi | Street Food |
+| R118 | Biryani Corner 118 | Harvest Kitchen | Hyderabad | Healthy |
+| R119 | Urban Kitchen 119 | Sweet Corner | Pune | Desserts |
+| R120 | Urban Point 120 | Dragon Kitchen | Chennai | Chinese |
+
+</details>
+
 **[Talk to Genie on free staging](https://twiggy-genie-voice-stage.onrender.com/)** · [Voice setup and results](VOICE.md)
 
 **[Try the live demo](https://twiggy-genie-z5il.onrender.com)** · [Health check](https://twiggy-genie-z5il.onrender.com/healthz)

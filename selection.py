@@ -88,6 +88,35 @@ def resolve(t, s):
     )
     phrase = re.sub(r"^(?:option|number|dish) ", "", phrase)
     phrase = re.sub(r" (?:wala|wali|one|option|dish|item)$", "", phrase)
+    phrase = {
+        "aakhri": "last",
+        "akhri": "last",
+        "आखिरी": "last",
+        "చివరిది": "last",
+        "one with highest rating": "highest rated",
+        "one with the highest rating": "highest rated",
+        "highest rating": "highest rated",
+    }.get(phrase, phrase)
+    if phrase in ("last", "second last", "second to last"):
+        n = 1 if phrase == "last" else 2
+        return [options[-n]] if len(options) >= n else []
+    if phrase in ("other", "previous", "one you mentioned earlier"):
+        focus = s.get("focus") or {}
+        if phrase == "other":
+            return [x for x in options if x["id"] != focus.get("id")]
+        if phrase == "previous":
+            idx = next(
+                (i for i, x in enumerate(options) if x["id"] == focus.get("id")), 0
+            )
+            return [options[idx - 1]] if idx else []
+        return [
+            x for x in options if x["id"] == (s.get("prior_focus") or focus).get("id")
+        ]
+    if phrase.startswith("one from "):
+        return [x for x in options if simple(x["restaurant"]) == phrase[9:]]
+    price = re.fullmatch(r"(?:₹\s*|rs )?(\d{2,5})(?: rupees)?", phrase)
+    if price:
+        return [x for x in options if x["price"] == int(price[1])]
     if phrase in ORDINALS:
         i = ORDINALS[phrase]
         return options[i : i + 1]

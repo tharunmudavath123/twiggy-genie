@@ -1,5 +1,17 @@
 # System design
 
+## Reference resolution and confirmation
+
+The chat endpoint serializes each session, loads the current profile and restores a session-scoped conversation snapshot. The database contains the latest result window, page offset, visible options, clarification IDs, focus, prior selection, active filters, meal choices and a single revision-bound undo record. The snapshot excludes the profile copy, voice challenge and active approval ticket. After restart the server requires a fresh preview. A different login has its own conversation. The authoritative cart belongs to the account and is re-read before edits.
+
+1. The agent normalizes recognized food aliases, positions and corrections. A clarification replaces the current options with the exact ordered subset sent to both interfaces. Prices and restaurant references narrow that set. Ties require clarification. Comparison and page changes can run without model or tool calls.
+2. A new search uses catalogue words, a bounded MCP search and a dish-name check to exclude restaurant-only matches. The server applies the active profile and explains unavailable combinations using catalogue metadata. No unrelated substitute is automatically offered in the app. Pagination covers the ranked window of at most 100 matches in groups of three. It does not exhaust every possible broad query. Eligibility can change after a list is displayed.
+3. For a cart edit or meal, the server computes the proposed basket and checks the current revision. The commerce layer revalidates restaurant, price, ownership, diet and listed allergens and invalidates the previous approval. Undo applies the previous lines through the normal validation path. It cannot undo checkout or silently replace a cart edited by another client.
+4. The voice interface displays a preview before narration and enables spoken approval only after successful playback. A separate, high-confidence native phrase must match the current short challenge and approval digest. The server binds the underlying single-use ticket to the cart and profile. A high-value first approval only creates a second review. A client confidence value is not proof of a physical speaker.
+5. Retry an uncertain transcript only after reviewing it. A voice turn ID suppresses duplicate submissions. A disconnected client must inspect the cart after an ambiguous write because aborting a network request cannot roll back an already committed transaction.
+
+See [the reliability audit](RELIABILITY.md) for measured coverage and limitations.
+
 The web UI, commerce service and MCP server share one FastAPI process. The interface is HTTP even when both ends run in process. This keeps the typed tool contract testable through the official Python SDK.
 
 ```mermaid

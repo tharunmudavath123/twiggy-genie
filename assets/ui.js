@@ -586,7 +586,7 @@ async function refresh(next) {
       part = node(row, "div");
     row.prepend(picture(row, x));
     node(part, "strong", x.name);
-    node(part, "small", x.restaurant + " · " + money(x.price * x.quantity));
+    node(part, "small", x.restaurant + " · " + x.veg_type + " · " + money(x.price * x.quantity));
     node(
       part,
       "small",
@@ -750,7 +750,8 @@ async function send(text, label = text, session = null) {
           trace.parentNode.append(answer);
         }
         if (e.options) optionsCard(e.options, e.alternative);
-        if (e.plans) for (const plan of e.plans) planCard($("thread"), plan);
+        if (e.shortlist && !e.focus_id) optionsCard(e.shortlist, false, e.cart_edit);
+        if (e.plans) for (const [i,plan] of e.plans.entries()) planCard($("thread"), {...plan, title: (i + 1) + ". " + plan.title});
         if (e.summary) {
           secondReview = e.summary.requires_second_confirmation;
           previewCard(e.summary);

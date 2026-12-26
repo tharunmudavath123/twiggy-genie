@@ -31,7 +31,7 @@ with sync_playwright() as p:
     };
     Object.defineProperty(window,'speechSynthesis',{value:{
       getVoices(){return []},cancel(){window.cancelled=true},
-      speak(u){answers++;window.cancelled=false;u.onstart();if(!window.hold)setTimeout(()=>u.onend?.(),30)}
+      speak(u){window.utterance=u.text;answers++;window.cancelled=false;u.onstart();if(!window.hold)setTimeout(()=>u.onend?.(),30)}
     }});
     window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
     """)
@@ -115,7 +115,9 @@ with sync_playwright() as p:
     t.wait_for_function("vReply.textContent.includes('Order placed')")
     wait("LISTENING")
     assert t.locator("#vCart .vFood").count() == 0
-    t.evaluate("vInterrupt.checked=true;window.trigger=true;window.hold=true;say('show dosa')")
+    t.evaluate(
+        "vInterrupt.checked=true;window.trigger=true;window.hold=true;say('show dosa')"
+    )
     wait("SPEAKING")
     # Start the test audio only after the observer has seen playback begin.
     t.wait_for_function("typeof window.interruptReply === 'function'")
@@ -127,6 +129,29 @@ with sync_playwright() as p:
     assert t.is_visible("#vReview") and not t.locator("#vCart .vFood").count()
     t.click("#vEnd")
     assert t.evaluate("tracks.every(x=>x.readyState==='ended') && rec.stopped")
+    # After starting, complete a nested choice and the separate review by speech events.
+    t.evaluate("window.hold=false;vInterrupt.checked=false")
+    t.click("#talkGenie")
+    t.click("#vGo")
+    wait("LISTENING")
+    for phrase in ["give me a dosa under 300", "Masala Dosa"]:
+        t.evaluate("v => say(v)", phrase)
+        wait("LISTENING")
+    assert t.locator("#vChoices .vIndex").all_text_contents() == ["1", "2"]
+    narrowed = t.locator("#vChoices .vFood strong").all_text_contents()
+    assert narrowed == ["Masala Dosa (Large)", "Masala Dosa"]
+    t.evaluate("say('second one')")
+    wait("AWAITING_CONFIRMATION")
+    assert t.inner_text("#vCart strong") == "1 × Masala Dosa"
+    import re
+
+    digits = re.search(r"confirm (\d{4})", t.inner_text("#vCode"))[1]
+    assert ", ".join(digits) in t.evaluate("window.utterance")
+    t.evaluate("v => say(v)", "confirm " + " ".join(digits))
+    t.wait_for_function("vReply.textContent.includes('Order placed')")
+    wait("LISTENING")
+    assert not t.locator("#vCart .vFood").count()
+    t.click("#vEnd")
     t.evaluate("window.SpeechRecognition=window.webkitSpeechRecognition=undefined")
     t.route("**/api/speech/config", lambda r: r.fulfill(json={}))
     t.click("#talkGenie")

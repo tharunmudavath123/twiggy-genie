@@ -157,7 +157,7 @@ function dishCard(root, d, full = false, closed = false) {
   info.disabled = closed;
   const title = node(info, "span", "", "foodname");
   node(title, "i", "", d.veg_type).title = d.veg_type;
-  node(title, "strong", full ? d.name : d.name.split(" (")[0]);
+  node(title, "strong", d.name);
   node(info, "small", d.restaurant + " · " + d.eta_minutes + " min");
   node(
     info,
@@ -279,11 +279,11 @@ async function addMeal(meal, plan) {
     "Meal added · Review before ordering",
   );
 }
-function optionsCard(list, alternative) {
+function optionsCard(list, alternative, edit = false) {
   const holder = node($("thread"), "section", "", "options");
   node(holder, "h3", alternative ? "Other eligible dishes" : "Compare options");
   const shortcuts = node(holder, "div", "", "contextActions");
-  if (list.length > 1) {
+  if (!edit && list.length > 1) {
     for (const [label, prompt] of [
       ["Cheapest", "Which one is cheapest?"],
       ["Fastest", "Which one is fastest?"],
@@ -291,15 +291,15 @@ function optionsCard(list, alternative) {
     ])
       btn(shortcuts, label, () => send(prompt));
   }
-  for (const d of list) {
+  for (const [index, d] of list.entries()) {
     const line = node(holder, "div", "", "row");
     picture(line, d);
     let body = node(line, "div");
-    btn(body, d.name, () => details(d), "link");
+    btn(body, (index + 1) + ". " + d.name, () => details(d), "link");
     node(
       body,
       "small",
-      d.restaurant +
+      d.restaurant + " · " + d.veg_type +
         " · " +
         money(d.price) +
         " · " +
@@ -308,6 +308,11 @@ function optionsCard(list, alternative) {
         d.rating,
     );
     const slot = node(line, "div", "", "qty");
+    if (edit) {
+      slot.className = "contextActions";
+      btn(slot, "Select", () => send("option " + (index + 1)));
+      continue;
+    }
     slot.d = d;
     paintQty(slot);
   }
