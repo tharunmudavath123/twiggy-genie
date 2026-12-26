@@ -154,3 +154,67 @@ class Voice(unittest.TestCase):
         self.assertEqual(
             self.c.post(url, headers={"x-voice-consent": "whisper"}).status_code, 503
         )
+
+    def options(self):
+        return next(e["options"] for e in self.events if "options" in e)
+
+    def test_dish_name_and_contractions(self):
+        self.say("Hey Jenny give me a dosa us under 300")
+        dishes = self.options()
+        self.assertTrue(
+            dishes
+            and all("dosa" in d["name"].lower() and d["price"] < 300 for d in dishes)
+        )
+        for query in (
+            "Which one's cheapest?",
+            "which ones cheapest",
+            "What's the least expensive?",
+        ):
+            answer = self.say(query)["text"]
+            self.assertIn("Lowest price", answer)
+            self.assertFalse(any("tool" in e for e in self.events))
+            for d in dishes:
+                if d["price"] == min(i["price"] for i in dishes):
+                    self.assertIn(d["name"], answer)
+
+    def test_native_script(self):
+        for query in ("तीन सौ रुपये से कम में डोसा दिखाओ", "మూడు వందల లోపు దోస చూపించు"):
+            self.assertEqual(self.say(query)["cap"], 299)
+            dishes = self.options()
+            self.assertTrue(dishes and all("dosa" in d["name"].lower() for d in dishes))
+        self.assertIn("peanut", self.say("मुझे मूंगफली से एलर्जी है")["text"])
+        self.assertIn("peanut", self.say("నాకు పల్లీలు అలెర్జీ ఉంది")["text"])
+
+    def test_spoken_ordinals(self):
+        self.say("show dosas under 400")
+        d = self.options()[1]
+        self.say("the 2nd one")
+        self.assertEqual(self.options()[0]["id"], d["id"])
+        r = self.say("Pick " + d["id"], source="card", confidence=None)
+        self.assertEqual(r["summary"]["items"][0]["id"], d["id"])
+
+    def test_uncertain_cart_edit_and_negative(self):
+        self.say("show vegetarian food")
+        for text in ["add the first one", "make it two", "add D0001"]:
+            self.assertIn("review", self.say(text, confidence=0.78)["text"])
+        self.say("don't add the first one")
+        self.assertIn("empty", self.say("cart")["text"])
+
+    def test_referenced_choice(self):
+        self.say("show vegetarian options under 400")
+        fastest = min(self.options(), key=lambda d: d["eta_minutes"])
+        p = self.say("Add that")
+        self.assertEqual(p["summary"]["items"][0]["id"], fastest["id"])
+
+    def test_hinglish_quantity(self):
+        self.say("Do paneer dishes chahiye, total 500 se kam.")
+        self.assertTrue(
+            all(
+                "paneer" in d["name"].lower() and d["price"] * 2 < 500
+                for d in self.options()
+            )
+        )
+        self.assertIn("Lowest price", self.say("Isme sabse sasta kaunsa hai?")["text"])
+        self.assertEqual(
+            self.say("Rendu add cheyyi.")["summary"]["items"][0]["quantity"], 2
+        )

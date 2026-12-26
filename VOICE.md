@@ -2,6 +2,14 @@
 
 [Voice staging](https://twiggy-genie-voice-stage.onrender.com/) · [Demo steps](DEMO.md) · [Code under test](https://github.com/tharunmudavath123/twiggy-genie/commit/051ca6a82e65f4da3b997c55ff02da3770a04b72) · [CI](https://github.com/tharunmudavath123/twiggy-genie/actions/runs/51901561548)
 
+## Follow-up release
+
+The next revision fixes dish versus restaurant name collisions, maps spoken ordinals and common Hindi and Telugu food words, and handles contractions such as “Which one’s cheapest?” without a new search. It preserves the option cards after a comparison. The focused card sends its catalogue ID for server validation. Voice browsing highlights a fast match so “add that” refers to the spoken dish. Uncertain changes pause for review. **Mute replies** keeps recognition active but requires visible approval for silent previews.
+
+The release adds six regression tests and a browser journey that selects the second result, checks its exact cart name and verifies silent playback. The local rerun passed 36/40, with zero detected constraint violations and mean 114.9 ms. The dated Evaluation Studio snapshots below remain the benchmarks for their listed commits.
+
+A background task loads the configured English model without accessing the microphone. The browser trims excess silence before upload. With the same synthesized input, one Chromium rerun measured mic 96 ms, first sound 1,020 ms including the fixture silence, transcription 1,703 ms, MCP 298 ms, agent 519 ms and first speech 826 ms after submission. Last sound to first reply took 4,217 ms vs 4,650 ms previously. End of speech to finished playback took 11,740 ms vs 14,035 ms. This includes automated review, and the newer narration is shorter. The two-second goal remains open.
+
 ## What changed
 
 The previous microphone used the native recognition API as a one-shot text draft. A generic handler collapsed failures into the same warning. Browser support, microphone capture, service availability and permissions could fail independently. There was no continuous session or second recognizer. The original user's device failure cannot be identified retrospectively without its browser error.
@@ -18,7 +26,7 @@ The composer mic still creates a draft. Talk to Genie runs a continuous dialog w
 
 ## Verification
 
-The original 89 tests and 12 isolated voice tests cover multilingual transcripts, spoken currency, preview binding, negative replies, confidence, duplicate turns, allergy rejection and high-value orders. Chromium adapter tests cover network loss, permission denial, unsupported speech, draft review, interruption, budget changes, cleanup and re-listening. Browser layouts cover 360, 390, 430, 768, 1024, 1440 and 1920 px. These are emulated widths. No physical microphone, Android Chrome, Safari, speaker intelligibility or live external model was tested.
+The original 89 tests and 18 isolated voice tests cover multilingual transcripts, spoken currency, preview binding, negative replies, confidence, duplicate turns, allergy rejection and high-value orders. Chromium adapter tests cover network loss, permission denial, unsupported speech, draft review, interruption, budget changes, cleanup and re-listening. Browser layouts cover 360, 390, 430, 768, 1024, 1440 and 1920 px. These are emulated widths. No physical microphone, Android Chrome, Safari, speaker intelligibility or live external model was tested.
 
 Run `sh check.sh` after installing the browser requirements. To repeat the audio test use a disposable server with both optional adapters enabled and a PCM WAV of “Show me vegetarian food” with leading and trailing silence. Set `VOICE_FIXTURE` to its path and run `python voice_fixture.py`. The test uses Chromium's file-backed input and permits draft review. The test clip here was synthesized with FFmpeg flite, not a recording of a person. No fake adapter is shipped in the web UI.
 

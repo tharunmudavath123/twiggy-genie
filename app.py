@@ -24,6 +24,7 @@ from speech import (
     router as speech_router,
     VoiceTurn,
     voice_command,
+    warm_speech,
     challenge,
     MAX_BYTES,
 )
@@ -61,11 +62,13 @@ async def lifespan(app):
             await asyncio.sleep(1)
 
     async with mcp.session_manager.run():
+        warmup = asyncio.create_task(warm_speech())
         clock = asyncio.create_task(simulate())
         task = asyncio.create_task(cleanup())
         try:
             yield
         finally:
+            warmup.cancel()
             clock.cancel()
             if pool:
                 pool.close()

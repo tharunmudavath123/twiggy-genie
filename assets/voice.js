@@ -27,6 +27,7 @@
       "Browser recognition service unavailable. Try another engine or use text.",
     aborted: "Recording interrupted. Retry when you’re ready.",
     AbortError: "Recording interrupted. Tap retry to reconnect.",
+    TimeoutError: "Speech request timed out. Check the connection and retry.",
     timeout: "Listening timed out. Try a shorter request.",
     permissionTimeout:
       "Permission is still pending. Close the browser prompt, then retry.",
@@ -68,6 +69,7 @@
       name === "SPEAKING";
     $("vMute").textContent = name === "INTERRUPTED" ? "Resume mic" : "Mute mic";
     $("vReplay").disabled =
+      silent ||
       !last ||
       [
         "REQUESTING_PERMISSION",
@@ -80,6 +82,7 @@
   }
   let seq = 0,
     active = false,
+    silent = false,
     draft = false,
     granted = false,
     settings = {},
@@ -201,6 +204,7 @@
   function open(isDraft) {
     if (busy || ui.open || !cart) return;
     draft = isDraft;
+    $("vSound").hidden = isDraft;
     settings = {};
     ui.showModal();
     ui.scrollTop = 0;
@@ -233,6 +237,8 @@
               ? "local"
               : "browser";
         speakers();
+        if (!window.speechSynthesis && conf.device_fallback)
+          $("vSpeaker").value = "offline";
         consent();
       })
       .catch(() => {});
@@ -460,7 +466,15 @@
       });
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
         $("vOrb").style.setProperty("--level", 1 + Math.min(0.15, level));
-      if (engine() !== "browser") this.blocks.push(frame.slice());
+      if (engine() !== "browser") {
+        // Retain a short pre-roll without uploading seconds of room noise.
+        this.blocks.push(frame.slice());
+        if (
+          !this.detected &&
+          this.blocks.length * frame.length > this.ctx.sampleRate * 0.55
+        )
+          this.blocks.shift();
+      }
       if (level > 0.018) {
         if (!this.detected) {
           this.detected = true;
@@ -476,7 +490,15 @@
         this.upload();
     }
     async upload() {
-      const body = wav(this.blocks, this.ctx.sampleRate),
+      const tail = Math.floor(
+        (Math.max(0, now() - this.sound - 400) * this.ctx.sampleRate) /
+          1000 /
+          this.blocks[0].length,
+      );
+      const body = wav(
+          tail ? this.blocks.slice(0, -tail) : this.blocks,
+          this.ctx.sampleRate,
+        ),
         at = now();
       this.close();
       state("TRANSCRIBING");
@@ -574,7 +596,7 @@
       return;
     }
     const sensitive =
-      /\d|₹|allerg|hundred|thousand|sau|nahi|without|exclude|मूंगफली|एलर्जी|వేరుశెనగ|अंडा|పాలు|peanut|nut|milk|dairy|gluten|soy|egg|shellfish|under|budget|add|two|three|four|first|second|third|rupee|cheyyi|karo|hata|रुप|జోడించు/i.test(
+      /\d|₹|clear|remove|replace|make it|double|groundnut|moongfali|जोड़|పల్లీ|అలెర్జీ|allerg|hundred|thousand|sau|nahi|without|exclude|मूंगफली|एलर्जी|వేరుశెనగ|अंडा|పాలు|peanut|nut|milk|dairy|gluten|soy|egg|shellfish|under|budget|add|two|three|four|first|second|third|rupee|cheyyi|karo|hata|रुप|జోడించు/i.test(
         text,
       );
     if (
@@ -640,18 +662,60 @@
         next
       );
     }
-    if (options?.length) {
-      const label = options
-        .map(
-          (d) =>
-            d.name + " " + d.price + " " + localized("rupees", "रुपये", "రూపాయలు"),
-        )
-        .join(", ");
-      return (
-        label +
-        ". " +
-        localized("Which would you like?", "कौन सा चाहिए?", "ఏది కావాలి?")
+    if (options?.length && !/^(No |Only )/.test(text)) {
+      const best = options.reduce((a, b) =>
+        a.eta_minutes <= b.eta_minutes ? a : b,
       );
+      const name = best.name,
+        price = best.price,
+        mins = best.eta_minutes;
+      const intro =
+        options.length > 1
+          ? localized("Fastest match. ", "सबसे जल्दी। ", "త్వరగా వచ్చేది. ")
+          : "";
+      return (
+        intro +
+        localized(
+          `${name}, ${price} rupees, about ${mins} minutes. Say “add that” or choose another.`,
+          `${name}, ${price} रुपये, करीब ${mins} मिनट। कौन सा चाहिए?`,
+          `${name}, ${price} రూపాయలు, సుమారు ${mins} నిమిషాలు. ఏది కావాలి?`,
+        )
+      );
+    }
+    if (
+      text.includes("(tie)") &&
+      /^(Lowest price|Fastest|Highest rating)/.test(text)
+    ) {
+      const names = Array.from(
+        text.matchAll(/Option (\d+) ·/g),
+        (m) => m[1],
+      ).join(", ");
+      const value = text.startsWith("Lowest")
+        ? text.match(/₹(\d+)/)?.[1] + " " + localized("rupees", "रुपये", "రూపాయలు")
+        : text.startsWith("Fastest")
+          ? text.match(/(\d+) min/)?.[1] +
+            " " +
+            localized("minutes", "मिनट", "నిమిషాలు")
+          : localized("rating", "रेटिंग", "రేటింగ్") +
+            " " +
+            text.match(/★ ([\d.]+)/)?.[1];
+      if (!value.includes("undefined"))
+        return localized(
+          `Options ${names} tie at ${value}. Which one would you like?`,
+          `विकल्प ${names} बराबर हैं। ${value}। कौन सा चाहिए?`,
+          `${names} సమానం. ${value}. ఏది కావాలి?`,
+        );
+    }
+    if (text.includes("Price difference ₹")) {
+      const gap = text.match(
+        /Price difference ₹(\d+) · delivery difference (\d+) min/,
+      );
+      if (gap)
+        return localized(
+          `The two options differ by ${gap[1]} rupees and ${gap[2]} minutes.`,
+          `अंतर ${gap[1]} रुपये और ${gap[2]} मिनट का है।`,
+          `తేడా ${gap[1]} రూపాయలు, ${gap[2]} నిమిషాలు.`,
+        );
     }
     if (text.startsWith("Order placed"))
       return localized(
@@ -716,6 +780,8 @@
     $("vPreview").hidden = true;
     let response,
       options,
+      shortlist,
+      focus,
       tools = 0,
       plans;
     try {
@@ -741,6 +807,10 @@
           }
           if (e.planner) stamp(e.planner, e.provider_ms || 0);
           if (e.options) options = e.options;
+          if (e.shortlist) {
+            shortlist = e.shortlist;
+            focus = e.focus_id;
+          }
           if (e.plans) plans = e.plans;
           if (e.text) response = e;
         },
@@ -754,12 +824,11 @@
       $("vReply").textContent = result.ready
         ? "Review your order below."
         : result.answer;
-      if (options)
-        options.forEach((d, i) =>
-          food($("vChoices"), d, () =>
-            turn("Add the " + ["first", "second", "third"][i] + " one"),
-          ),
-        );
+      for (const d of options || shortlist || []) {
+        food($("vChoices"), d, () => turn("Pick " + d.id, "card"));
+        if (d.id === focus)
+          $("vChoices").lastElementChild.classList.add("vFocused");
+      }
       if (plans?.length)
         plans.forEach((p) =>
           node(
@@ -792,7 +861,10 @@
       }
       paintCart();
       last = spoken(result.answer, options, pending?.summary);
-      speak(last, true, at);
+      if (silent) {
+        showApproval();
+        listen();
+      } else speak(last, true, at);
     } catch (e) {
       if (id === seq) {
         fail(e);
@@ -801,15 +873,16 @@
     }
   }
   function speak(text, resume, at = now()) {
-    if (!text || busy || !granted) return;
+    if (!text || busy || !granted || silent) return;
     stop();
     const id = seq,
       signal = (controller = new AbortController()).signal;
     let timer;
+    play = () => clearTimeout(timer);
     state("PROCESSING", "Preparing speech…");
     $("vSpeak").hidden = false;
     const onstart = () => {
-      if (id !== seq) return;
+      if (id !== seq || ended) return;
       state("SPEAKING");
       stamp("First speech", now() - at);
       if (lastSound) stamp("Sound to reply", now() - lastSound);
@@ -842,7 +915,7 @@
       }, 400);
     };
     const device = () => {
-      if (id !== seq) return;
+      if (id !== seq || ended) return;
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
         end(false);
         return;
@@ -897,6 +970,7 @@
         audio.playbackRate = +$("vRate").value;
         play = () => {
           clearTimeout(timer);
+          audio.onplaying = audio.onended = audio.onerror = null;
           audio.pause();
           audio.removeAttribute("src");
           URL.revokeObjectURL(url);
@@ -947,7 +1021,19 @@
     state("INTERRUPTED");
   };
   $("vSubmit").onclick = () => {
-    if ($("vEdit").value.trim()) turn($("vEdit").value.trim(), "browser", null);
+    if ($("vEdit").value.trim()) turn($("vEdit").value.trim(), "review", null);
+  };
+  $("vSound").onclick = () => {
+    silent = !silent;
+    $("vSound").setAttribute("aria-pressed", String(silent));
+    $("vSound").textContent = silent ? "Unmute replies" : "Mute replies";
+    if (silent && !$("vSpeak").hidden) $("vSpeak").click();
+    $("vReplay").disabled =
+      silent ||
+      !last ||
+      busy ||
+      !granted ||
+      ui.dataset.state === "TRANSCRIBING";
   };
   $("vReplay").onclick = () => speak(last, true);
   $("vSpeak").onclick = () => {
@@ -955,7 +1041,7 @@
     showApproval();
     listen();
   };
-  $("vPreview").onclick = () => turn("show my cart");
+  $("vPreview").onclick = () => turn("show my cart", "review");
   $("vYes").onclick = () => {
     if (pending && !busy) turn("yes");
   };

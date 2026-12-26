@@ -2,6 +2,8 @@
 
 import asyncio, io, json, os, re, secrets, time, wave
 import sys
+import threading
+import logging
 from functools import lru_cache
 from pathlib import Path
 import httpx
@@ -38,8 +40,28 @@ def config():
     }
 
 
-@lru_cache(1)
+# One model per worker. lru_cache alone can run its factory twice on a cold miss.
+model_lock = threading.Lock()
+
+
 def model():
+    with model_lock:
+        return _model()
+
+
+async def warm_speech():
+    if not config()["local"]:
+        return
+    try:
+        await asyncio.to_thread(model)
+    except Exception:
+        logging.warning(
+            "English recognizer unavailable at startup. Browser speech remains available."
+        )
+
+
+@lru_cache(1)
+def _model():
     from vosk import Model, SetLogLevel
 
     SetLogLevel(-1)
@@ -113,7 +135,7 @@ async def transcribe(request: Request, engine: str, lang: str = "auto"):
         async with local_lock:
             try:
                 return await asyncio.to_thread(local_decode, pcm)
-            except (ImportError, RuntimeError, OSError):
+            except Exception:
                 raise HTTPException(503, "English speech recognition is unavailable.")
     fields = {
         "model": os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo"),
@@ -212,7 +234,7 @@ class VoiceTurn(BaseModel):
     turn: str = Field(min_length=8, max_length=80)
     confidence: float | None = Field(default=None, ge=0, le=1)
     final: bool = False
-    source: str = Field(pattern="^(browser|whisper|local|button)$")
+    source: str = Field(pattern="^(browser|whisper|local|button|review|card)$")
     awaiting: bool = False
 
 
@@ -253,6 +275,19 @@ def voice_command(msg, state):
     ) or t.startswith("पुष्टि"):
         state.pop("ticket", None)
         return "wait"
+    if v.source == "card" and not re.fullmatch(r"pick d[0-9]{4}", t):
+        raise ValueError("Please choose a current dish.")
+    if (
+        v.source in {"browser", "whisper", "local"}
+        and (v.confidence or 0) < 0.83
+        and re.search(
+            r"\d|₹|allerg|peanut|groundnut|nut|milk|dairy|gluten|soy|egg|shellfish|under|budget|add|remove|replace|make it|double|clear|rupee|hundred|karo|cheyyi|hata|moongfali|जोड़|मूंगफली|एलर्जी|వేరుశెనగ|పల్లీ|అలెర్జీ|జోడించు",
+            t,
+        )
+    ):
+        raise ValueError(
+            "Please review the transcript before changing items or limits."
+        )
     if v.confidence is not None and v.confidence < 0.65:
         raise ValueError("I’m unsure what you said. Please repeat or type the request.")
     return msg.text

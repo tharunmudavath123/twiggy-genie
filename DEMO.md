@@ -4,7 +4,7 @@
 2. Choose **Talk to Genie**. Select English. For server speech, open **Voice settings**, select **Twiggy · English** and **Twiggy · basic voice**. Browser speech is preferable for low latency when supported. Review the data notice and choose **Allow & start listening**.
 3. Say “Show vegetarian options under 400 rupees.” Correct the draft if asked. After playback, ask “Which one is fastest?” and then “Add that.” Check the price, restaurant and address.
 4. Say “Don't order yet.” Ask “Show my cart.” After the read-back, use the button for simulated checkout, or say “confirm” followed by the fresh displayed code if offered. Above ₹2,000 review and approve twice. A bare “yes” is insufficient in voice mode.
-5. Tap **Stop speaking** to interrupt. Use **Use text** to continue in chat or **End** to release the microphone. The small composer microphone records an editable draft.
+5. Tap **Stop speaking** to interrupt or **Mute replies** to keep listening without playback. Use **Use text** to continue in chat or **End** to release the microphone. The small composer microphone records an editable draft.
 
 ## Reliability branch walkthrough
 

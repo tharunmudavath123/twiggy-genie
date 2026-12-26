@@ -11,6 +11,91 @@ DISH_NAMES = sorted(
 )
 
 
+# Canonicalize common speech spellings before the existing intent parser.
+FOOD_WORDS = {
+    "डोसा": "dosa",
+    "दोसा": "dosa",
+    "దోస": "dosa",
+    "దోసె": "dosa",
+    "దోశ": "dosa",
+    "इडली": "idli",
+    "ఇడ్లీ": "idli",
+    "పనీర్": "paneer",
+    "पनीर": "paneer",
+    "बिरयानी": "biryani",
+    "బిర్యానీ": "biryani",
+    "चिकन": "chicken",
+    "చికెన్": "chicken",
+    "वेज": "veg",
+    "వెజ్": "veg",
+    "मसाला": "masala",
+    "మసాలా": "masala",
+    "मूंगफली": "peanut",
+    "मूँगफली": "peanut",
+    "వేరుశెనగ": "peanut",
+    "పల్లీలు": "peanut",
+    "groundnuts": "peanut",
+    "groundnut": "peanut",
+    "moongfali": "peanut",
+}
+SMALL = {
+    w: n
+    for words in [
+        "zero one two three four five six seven eight nine",
+        "शून्य एक दो तीन चार पाँच छह सात आठ नौ",
+        "సున్నా ఒక రెండు మూడు నాలుగు ఐదు ఆరు ఏడు ఎనిమిది తొమ్మిది",
+        "shunya ek do teen chaar paanch chhe saat aath nau",
+    ]
+    for n, w in enumerate(words.split())
+}
+SMALL.update(
+    {"पांच": 5, "ఐదు": 5, "oka": 1, "rendu": 2, "moodu": 3, "naalugu": 4, "aidu": 5}
+)
+HUNDREDS = re.compile(
+    r"(?<!\S)(" + "|".join(SMALL) + r") (?:hundred|sau|सौ|వందలు|వందల|vandalu)(?=\s|$)"
+)
+
+
+def canonical(t):
+    t = re.sub(r"^(?:hey|hi|hello) (?:genie|jenny|jeannie|geni)[, ]+", "", t)
+    t = re.sub(r"\b(which|what) (?:one's|ones)\b", r"\1 one is", t)
+    t = re.sub(r"\b(which|what)'s\b", r"\1 is", t)
+    t = re.sub(
+        r"\b(1st|2nd|3rd)\b",
+        lambda m: {"1st": "first", "2nd": "second", "3rd": "third"}[m[0]],
+        t,
+    )
+    t = re.sub(
+        r"\b(add|choose|remove) (?:the )?(?:option|item|dish|number) (one|two|three|[123])$",
+        lambda m: (
+            m[1]
+            + " "
+            + {
+                "one": "first",
+                "two": "second",
+                "three": "third",
+                "1": "first",
+                "2": "second",
+                "3": "third",
+            }[m[2]]
+            + (" item" if m[1] == "remove" else "")
+        ),
+        t,
+    )
+    t = HUNDREDS.sub(lambda m: str(SMALL[m[1]] * 100), t)
+    t = " ".join(FOOD_WORDS.get(w, w) for w in t.split())
+    t = re.sub(
+        r"peanut (?:से एलर्जी|की एलर्जी|అలెర్జీ|నాకు అలెర్జీ|se allergy)", "allergic to peanut", t
+    )
+    t = re.sub(r"peanut (?:नहीं|వద్దు|లేకుండా|nahi|vaddu)", "no peanuts", t)
+    t = re.sub(
+        r"^(?:मुझे|నాకు|mujhe) allergic to peanut(?: है| ఉంది| hai)?$",
+        "allergic to peanut",
+        t,
+    )
+    return t
+
+
 def describe(x):
     return f"{x['name']} at {x['restaurant']} · ₹{x['price']} · {x['eta_minutes']} min · ★ {x['rating']}"
 
@@ -79,6 +164,7 @@ def summary(cart):
 async def respond(message, call, state, emit, *, voice=False):
     t = message.lower().strip().strip("!.? ")
     t = t.rstrip("।").replace("’", "'").replace("i'm allergic", "i am allergic")
+    t = canonical(t)
     t = re.sub(r"\b(?:isme|inme|in mein|among them|of those)\s+", "", t)
     t = re.sub(r"^(?:please |can you |could you |genie )+", "", t)
     t = re.sub(r"\b(telugu|anna|bhai)\s+", "", t)
@@ -93,23 +179,6 @@ async def respond(message, call, state, emit, *, voice=False):
     )
     t = re.sub(r"(\d+)\s*(?:रुपये|रुपए|రూపాయలు)?\s*(?:से कम|లోపు|के अंदर)", r"under \1", t)
     if voice:
-        # Native recognition often spells Indian currency amounts out.
-        digits = {
-            x: str(i)
-            for i, x in enumerate(
-                "zero one two three four five six seven eight nine".split()
-            )
-        }
-        t = re.sub(
-            r"\b(one|two|three|four|five|six|seven|eight|nine) hundred\b",
-            lambda m: digits[m[1]] + "00",
-            t,
-        )
-        t = re.sub(
-            r"\b(do|teen|chaar|paanch) sau\b",
-            lambda m: str({"do": 2, "teen": 3, "chaar": 4, "paanch": 5}[m[1]] * 100),
-            t,
-        )
         t = re.sub(r"\b(?:my |the )?budget (?:is |to )", "budget ", t)
     t = re.sub(r"^(?:find(?! a )|show me|suggest me)\b", "show", t)
     t = (
@@ -171,9 +240,7 @@ async def respond(message, call, state, emit, *, voice=False):
         )
     )
     # Unclear speech should return choices, never an implicit cart addition.
-    if voice and not re.search(
-        r"\b(add|replace|swap|order|karo|cheyyi|जोड़ो|జోడించు)\b", t
-    ):
+    if voice and not re.search(r"\b(add|replace|swap|order)\b", t):
         browse = True
     automatic = bool(
         re.search(
@@ -207,10 +274,20 @@ async def respond(message, call, state, emit, *, voice=False):
             r"\d+ (?:and )?(?:[a-z]+ )?(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety) rupees",
             t,
         ):
+            state.pop("ticket", None)
             return "Please type the exact budget in rupees before I continue."
         state["cap"] = int(limit[2]) - int(limit[1] in ("under", "below"))
     pending = state.pop("ticket", None)
 
+    if (
+        voice
+        and re.search(
+            r"\b(?:never|do not|don't|dont) (?:add|order|place|buy|checkout|confirm|remove|replace|cancel)\b",
+            t,
+        )
+        and not re.search(r"\b(?:show|list|options)\b", t)
+    ):
+        return "Nothing ordered. Your cart is unchanged. Review it again when ready."
     if t in (
         "don't order yet",
         "don’t order yet",
@@ -226,6 +303,14 @@ async def respond(message, call, state, emit, *, voice=False):
         return "No order placed. What would you like to change?"
     answer = compare(t, state)
     if answer:
+        if voice and emit:
+            # Keep displayed ordering for ordinal references after comparisons.
+            await emit(
+                {
+                    "shortlist": state["options"],
+                    "focus_id": (state.get("focus") or {}).get("id"),
+                }
+            )
         return answer
     elsewhere = bool(re.search(r"(another|different) restaurant", t))
     if elsewhere:
@@ -312,7 +397,13 @@ async def respond(message, call, state, emit, *, voice=False):
             o = await call("cancel_order", order_id=o["order_id"])
         return o["order_id"] + " · " + o["status"]
     cart = await call("view_cart")
-    state["selected"] = cart["items"] or state.get("selected", [])
+    if (
+        state.get("selected")
+        and not cart["items"]
+        and state.get("focus") in state["selected"]
+    ):
+        state.pop("focus", None)
+    state["selected"] = cart["items"]
     state["budget"] = min(cart["budget"], state.get("cap", 100000))
     if t in (
         "keep the same budget",
@@ -396,16 +487,26 @@ async def respond(message, call, state, emit, *, voice=False):
         )
         return await preview(result)
 
+    if t.startswith("pick ") and voice:
+        chosen = next(
+            (d for d in state.get("options", []) if d["id"].lower() == t[5:]), None
+        )
+        if not chosen:
+            return "These options have changed. Please review the latest dishes."
+        return await edit(dish_id=chosen["id"], quantity=state.get("option_units", 1))
     if t in (
         "remove one unit",
         "remove the previous item",
         "remove previous item",
         "remove the second item",
         "remove second item",
+        "remove first item",
+        "remove third item",
+        "remove the third item",
         "remove the first item",
         "remove the last item",
     ):
-        index = 1 if "second" in t else 0 if "first" in t else -1
+        index = 2 if "third" in t else 1 if "second" in t else 0 if "first" in t else -1
         if not lines or index >= len(lines):
             return "That item is not in your cart."
         target = lines[index]
@@ -479,7 +580,7 @@ async def respond(message, call, state, emit, *, voice=False):
         if not t.startswith(("add", "choose", "get", "take")):
             state["focus"] = x
             if emit:
-                await emit({"options": [x]})
+                await emit({"options": [x], "focused": True})
             return f"{x['name']} · ₹{x['price']} · ★ {x['rating']}. Add this dish?"
         return await edit(dish_id=x["id"], quantity=state.get("option_units", 1))
     if t in ("add this", "add this one", "add that one", "add it"):
@@ -567,6 +668,8 @@ async def respond(message, call, state, emit, *, voice=False):
             maximum = min(maximum, x["price"] - 1)
         else:
             f.update(min_spice=1, max_spice=x["spice_level"] - 1)
+        if maximum < 1 or f.get("max_spice", 5) < 1:
+            return "No matching replacement fits. Your cart is unchanged."
         result = await call("search_restaurants", max_price=maximum, limit=100, **f)
         hits = [d for d in result["dishes"] if d["id"] != x["id"]]
         if not hits:
@@ -586,6 +689,8 @@ async def respond(message, call, state, emit, *, voice=False):
                 quantity=x["quantity"],
             )
         if emit:
+            if voice:
+                state["focus"] = min(hits[:3], key=lambda d: d["eta_minutes"])
             await emit({"options": hits[:3]})
         return (
             ("Cheaper" if cheaper else "Milder")
@@ -871,9 +976,15 @@ async def respond(message, call, state, emit, *, voice=False):
         cuisine=cuisine,
         restaurant_id=rest,
         max_price=available // n,
-        limit=100 if elsewhere else 30 if browse or automatic else 4,
+        limit=100 if elsewhere else 30 if query or browse or automatic else 4,
         **filters,
     )
+    # The MCP query spans restaurant and dish names. A restaurant called
+    # Dosa House must not make a dessert count as a dosa.
+    if query and any(query.casefold() in name for name in DISH_NAMES):
+        result["dishes"] = [
+            d for d in result["dishes"] if query.casefold() in d["name"].casefold()
+        ]
     if elsewhere:
         result["dishes"] = [
             d for d in result["dishes"] if d["restaurant_id"] not in excluded
@@ -942,6 +1053,8 @@ async def respond(message, call, state, emit, *, voice=False):
         state["options"] = (
             list(distinct.values())[:3] if len(distinct) >= 3 else ranked[:3]
         )
+        if voice:
+            state["focus"] = min(state["options"], key=lambda d: d["eta_minutes"])
         if emit:
             await emit({"options": state["options"]})
         state["option_units"] = n
