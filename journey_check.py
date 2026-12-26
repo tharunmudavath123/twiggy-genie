@@ -41,7 +41,7 @@ with sync_playwright() as runtime:
     window.SpeechRecognition=class {
       start(){window.capturedLang=this.lang;this.onstart();this.onresult({results:[Object.assign([{transcript:"Show veg options",confidence:.99}],{isFinal:true})]});this.onend?.()}
     };
-    Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},speak(x){window.readBack=x.text}}});
+    Object.defineProperty(window,'speechSynthesis',{value:{getVoices(){return []},cancel(){},speak(x){window.readBack=x.text}}});
     window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
     """)
     page.goto("http://127.0.0.1:8000")

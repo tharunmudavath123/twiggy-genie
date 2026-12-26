@@ -59,7 +59,7 @@ def compare(t, state):
             if d[field] == x[field]
         ]
         if len(ties) > 1:
-            label += " (tie)"
+            ties[-1] += " (tie)"
         return label + " · " + " / ".join(ties)
 
 
@@ -92,6 +92,25 @@ async def respond(message, call, state, emit, *, voice=False):
         .replace("कौन सा सबसे सस्ता है", "cheapest")
     )
     t = re.sub(r"(\d+)\s*(?:रुपये|रुपए|రూపాయలు)?\s*(?:से कम|లోపు|के अंदर)", r"under \1", t)
+    if voice:
+        # Native recognition often spells Indian currency amounts out.
+        digits = {
+            x: str(i)
+            for i, x in enumerate(
+                "zero one two three four five six seven eight nine".split()
+            )
+        }
+        t = re.sub(
+            r"\b(one|two|three|four|five|six|seven|eight|nine) hundred\b",
+            lambda m: digits[m[1]] + "00",
+            t,
+        )
+        t = re.sub(
+            r"\b(do|teen|chaar|paanch) sau\b",
+            lambda m: str({"do": 2, "teen": 3, "chaar": 4, "paanch": 5}[m[1]] * 100),
+            t,
+        )
+        t = re.sub(r"\b(?:my |the )?budget (?:is |to )", "budget ", t)
     t = re.sub(r"^(?:find(?! a )|show me|suggest me)\b", "show", t)
     t = (
         re.sub(r"\b(veg|vegetarian) food kavali", r"\1 food show", t)
@@ -184,6 +203,11 @@ async def respond(message, call, state, emit, *, voice=False):
         r"(under|below|within|budget|up to|₹)\s*₹?\s*(\d+)(?!\d|\s*min)", t
     )
     if limit:
+        if voice and re.search(
+            r"\d+ (?:and )?(?:[a-z]+ )?(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety) rupees",
+            t,
+        ):
+            return "Please type the exact budget in rupees before I continue."
         state["cap"] = int(limit[2]) - int(limit[1] in ("under", "below"))
     pending = state.pop("ticket", None)
 
@@ -254,6 +278,12 @@ async def respond(message, call, state, emit, *, voice=False):
             if q["requires_second_confirmation"]
             else "Say yes to place this order."
         )
+        if voice:
+            note = (
+                "Review again above ₹2,000."
+                if q["requires_second_confirmation"]
+                else "Use the current voice preview to approve."
+            )
         return f"{q['items'][0]['restaurant']} · {summary(q)} estimated · {q['address']}, {q['city']} ({q['location_basis']}). {note}"
 
     if t in ("yes", "yes please", "confirm", "haan", "ha", "yes place it"):

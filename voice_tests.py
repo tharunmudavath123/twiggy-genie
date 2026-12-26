@@ -1,0 +1,156 @@
+"""Exercise actual chat, MCP and commerce with isolated accounts."""
+
+import os, sys, tempfile, time, unittest, json, uuid
+from unittest.mock import patch
+from fastapi.testclient import TestClient
+
+tmp = tempfile.TemporaryDirectory()
+if "storage" not in sys.modules:
+    os.environ.pop("DATABASE_URL", None)
+    os.environ["DB"] = tmp.name + "/voice.db"
+from app import app, states
+from commerce import digest
+
+
+class Voice(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.client = cls.enterClassContext(TestClient(app))
+        cls.enterClassContext(
+            patch.dict(
+                os.environ, LLM_API_KEY="", GROQ_STT_KEY="", VOICE_REUSE_GROQ="0"
+            )
+        )
+
+    def setUp(self):
+        self.c = self.client
+        token = self.c.post(
+            "/api/eval/token",
+            json=dict(city="Bengaluru", diet="veg", allergens=[], budget=6000),
+        ).json()["token"]
+        self.c.headers["Authorization"] = "Bearer " + token
+        self.key = digest(token)
+
+    def say(self, text, prev=None, **kw):
+        v = (
+            dict(
+                source="browser",
+                turn=str(uuid.uuid4()),
+                confidence=0.99,
+                final=True,
+                awaiting=bool(prev),
+            )
+            | kw
+        )
+        res = self.c.post(
+            "/api/chat",
+            json=dict(text=text, voice=v, approval=prev and prev["approval"]),
+        )
+        self.events = list(map(json.loads, res.raise_for_status().text.splitlines()))
+        return self.events[-1]
+
+    def approve(self, p, **kw):
+        return self.say("confirm " + p["challenge"], p, **kw)
+
+    def test_spoken_currency(self):
+        p = self.say("Show me something spicy under three hundred rupees")
+        self.assertEqual(p["cap"], 299)
+        self.assertIsNone(p["summary"])
+
+    def test_english(self):
+        self.say("Find spicy vegetarian food under ₹300")
+        choices = next(e["options"] for e in self.events if "options" in e)
+        self.assertIn("Fastest", self.say("Which one is fastest?")["text"])
+        self.assertFalse(any(e.get("tool") for e in self.events))
+        self.assertEqual(
+            self.say("Add that")["summary"]["eta_minutes"],
+            min(x["eta_minutes"] for x in choices),
+        )
+        self.assertLessEqual(self.say("Show my cart")["summary"]["total"], 300)
+        self.assertIsNone(self.say("Don't order yet")["summary"])
+
+    def test_hinglish(self):
+        self.say("Bhai 500 ke andar do logon ke liye dinner dikhao")
+        self.assertIn("Lowest price", self.say("Sabse sasta kaunsa hai?")["text"])
+        p = self.say("Wahi add karo")["summary"]
+        self.assertLessEqual(p["total"], 500)
+        self.assertEqual(p["items"][0]["quantity"], 2)
+        self.assertEqual(
+            self.say("Ek item hata do")["summary"]["items"][0]["quantity"], 1
+        )
+
+    def test_telugu(self):
+        self.say("Anna 300 lopala veg food kavali")
+        self.assertIn("Fastest", self.say("Fast ga vachedi edi?")["text"])
+        self.assertLessEqual(
+            self.say("Adi cart lo add cheyyi")["summary"]["total"], 300
+        )
+        self.assertIsNone(self.say("Inka order cheyyaku")["summary"])
+
+    def test_allergy(self):
+        self.say("I am allergic to peanuts")
+        self.say("Find something spicy")
+        self.assertIn("conflict", self.say("add D0010")["text"])
+        self.assertIn("empty", self.say("cart")["text"])
+
+    def test_repeated(self):
+        self.say("add D0001", turn="repeat-id")
+        self.assertIn("Already", self.say("add D0001", turn="repeat-id")["text"])
+        self.assertEqual(self.say("cart")["summary"]["items"][0]["quantity"], 1)
+
+    def test_expired(self):
+        p = self.say("add D0001")
+        states[self.key]["ticket"]["expires_at"] = time.time() - 1
+        self.assertIn("no longer", self.approve(p)["text"])
+
+    def test_stale(self):
+        p = self.say("add D0001")
+        self.say("make it two")
+        self.assertIn("outdated", self.approve(p)["text"])
+
+    def test_uncertain(self):
+        for kw in [
+            dict(confidence=None),
+            dict(confidence=0.8),
+            dict(source="whisper"),
+            dict(final=False),
+        ]:
+            p = self.say("cart") if states.get(self.key) else self.say("add D0001")
+            self.assertNotIn("Order placed", self.approve(p, **kw)["text"])
+        self.assertIn(
+            "Order placed", self.say("yes", self.say("cart"), source="button")["text"]
+        )
+
+    def test_high_value(self):
+        self.say("add D0001")
+        p = self.say("make it 7")
+        self.assertTrue(p["summary"]["requires_second_confirmation"])
+        p = self.approve(p)
+        self.assertFalse(p["summary"]["requires_second_confirmation"])
+        self.assertIn("Order placed", self.approve(p)["text"])
+        self.assertNotIn("Order placed", self.approve(p)["text"])
+
+    def test_no(self):
+        self.say("add D0001")
+        for t in [
+            "yes",
+            "yes, but remove the dessert",
+            "Maybe",
+            "Haan, lekin quantity change karo",
+            "Wait",
+            "Cancel that",
+            "Not yet",
+            "Don't order",
+            "Yes, change it to three",
+            "Show me something else",
+        ]:
+            r = self.say(t, self.say("cart"))
+            self.assertNotIn("Order placed", r["text"])
+            self.assertFalse(any(e.get("tool") == "place_order" for e in self.events))
+
+    def test_audio_consent(self):
+        url = "/api/speech/transcribe?engine=whisper"
+        self.assertEqual(self.c.post(url).status_code, 403)
+        self.assertEqual(
+            self.c.post(url, headers={"x-voice-consent": "whisper"}).status_code, 503
+        )

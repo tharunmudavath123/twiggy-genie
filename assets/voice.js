@@ -92,6 +92,7 @@
     last = "",
     stats = {},
     started = 0,
+    lastSound = 0,
     spokenLang = "en-IN",
     voiceList = [];
   function stamp(k, ms) {
@@ -131,6 +132,10 @@
     active = false;
     granted = false;
     const key = e.name || e;
+    if (pending) {
+      showApproval();
+      granted = true;
+    }
     state(
       "ERROR",
       errors[key] ||
@@ -183,7 +188,7 @@
     const select = $("vSpeaker"),
       old = select.value;
     select.replaceChildren(new Option("Device default", ""));
-    voiceList = window.speechSynthesis?.getVoices() || [];
+    voiceList = window.speechSynthesis?.getVoices?.() || [];
     voiceList.forEach((v, i) => {
       if (/^(en|hi|te)/i.test(v.lang))
         select.add(new Option(v.name + " · " + v.lang, String(i)));
@@ -332,7 +337,10 @@
       },
       body,
       signal: AbortSignal.any
-        ? AbortSignal.any([signal, AbortSignal.timeout(18000)])
+        ? AbortSignal.any([
+            signal,
+            AbortSignal.timeout(consentType === "local" ? 35000 : 18000),
+          ])
         : signal,
     });
     if (!response.ok)
@@ -458,7 +466,7 @@
           this.detected = true;
           stamp("First sound", now() - this.began);
         }
-        this.sound = now();
+        lastSound = this.sound = now();
       }
       if (
         this.detected &&
@@ -542,6 +550,7 @@
     if (!ui.open || !active || !granted || busy) return;
     stop();
     controller = new AbortController();
+    lastSound = 0;
     started = now();
     stats = {};
     $("vHeard").textContent = "";
@@ -565,7 +574,7 @@
       return;
     }
     const sensitive =
-      /\d|₹|allerg|peanut|nut|milk|dairy|gluten|soy|egg|shellfish|under|budget|add|two|three|four|first|second|third|rupee|cheyyi|karo|hata|रुप|జోడించు/i.test(
+      /\d|₹|allerg|hundred|thousand|sau|nahi|without|exclude|मूंगफली|एलर्जी|వేరుశెనగ|अंडा|పాలు|peanut|nut|milk|dairy|gluten|soy|egg|shellfish|under|budget|add|two|three|four|first|second|third|rupee|cheyyi|karo|hata|रुप|జోడించు/i.test(
         text,
       );
     if (
@@ -803,6 +812,7 @@
       if (id !== seq) return;
       state("SPEAKING");
       stamp("First speech", now() - at);
+      if (lastSound) stamp("Sound to reply", now() - lastSound);
     };
     let ended = false;
     const end = (ok) => {
@@ -814,6 +824,7 @@
         showApproval();
       }
       stamp("Reply complete", now() - at);
+      if (lastSound) stamp("Sound to finish", now() - lastSound);
       if (!ok) {
         state(
           "INTERRUPTED",
@@ -823,10 +834,6 @@
       }
       if (!resume) {
         state("INTERRUPTED");
-        return;
-      }
-      if (pending && engine() !== "browser") {
-        state("AWAITING_CONFIRMATION");
         return;
       }
       state("INTERRUPTED", "Ready for your next request");

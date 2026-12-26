@@ -687,6 +687,7 @@ async function send(text, label = text, session = null) {
   chatLine(label, "me");
   let trace = node($("thread"), "details", "", "trace"),
     heading = node(trace, "summary", "Checking cart…"),
+    secondReview = false,
     previewed = false,
     answer = chatLine(""),
     calls = [];
@@ -751,6 +752,7 @@ async function send(text, label = text, session = null) {
         if (e.options) optionsCard(e.options, e.alternative);
         if (e.plans) for (const plan of e.plans) planCard($("thread"), plan);
         if (e.summary) {
+          secondReview = e.summary.requires_second_confirmation;
           previewCard(e.summary);
           lastPreview = e.approval;
         }
@@ -801,7 +803,7 @@ async function send(text, label = text, session = null) {
     if (previewed != null && !ready) retire();
     $("confirm").hidden = !ready;
     $("preview").hidden = !!ready;
-    $("yes").textContent = answer.textContent.includes("review once")
+    $("yes").textContent = secondReview
       ? "Yes, review again"
       : "Yes, place order";
     if (text.toLowerCase() === "clear cart") showChat(false);

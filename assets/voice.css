@@ -349,3 +349,12 @@ body:has(#studio[open]) {
   max-height: none;
   overflow: visible;
 }
+#studio #vLang {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+#vPrefs select {
+  min-width: 0;
+  width: 100%;
+}
