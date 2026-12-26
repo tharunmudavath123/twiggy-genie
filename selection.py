@@ -67,7 +67,19 @@ def resolve(t, s):
     options = s.get("options") or []
     if not options:
         return None
-    phrase = simple(t)
+    phrase = simple(t.replace("’", "'"))
+    # Strip only complete request wrappers. Leave restrictions and negatives
+    # in the phrase so they cannot resolve as a plain positional selection.
+    phrase = re.sub(r"^(?:(?:can you|could you|please) )+", "", phrase)
+    phrase = phrase.removesuffix(" please")
+    phrase = re.sub(
+        r"^(?:(?:i want|i would like|i'd like) to (?:order|add|take|choose)|"
+        r"i(?:'ll| will) go with|go ahead with|put|place (?:my |the )?order (?:of|for)) ",
+        "add ", phrase,
+    )
+    phrase = re.sub(r" (?:add )?(?:in|into|to) (?:my |the )?cart$", "", phrase)
+    phrase = re.sub(r" (?:cart (?:mein|me) add karo|cart lo add cheyyi)$", "", phrase)
+    phrase = re.sub(r"\b(?:option|item|dish) number ", "option ", phrase)
     if phrase in ("cheapest", "fastest", "highest rated"):
         return None
     if re.fullmatch(r"pick d\d{4}", phrase):

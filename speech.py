@@ -334,6 +334,11 @@ def voice_command(msg, state):
         ):
             return "yes"
         raise ValueError("Please use the visible approval button.")
+    if re.fullmatch(
+        r"(?:yes[, ]+)?(?:confirm|place|submit) (?:my |the |this )?order(?: now)?(?: please)?",
+        t,
+    ):
+        return "preview"
     from selection import PHASES, resolve, corrections
 
     if (

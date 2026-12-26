@@ -188,6 +188,7 @@
   function forget() {
     pending = null;
     clearTimeout(expiry);
+    $("vReviewNow").hidden = true;
     $("vApproval").hidden = true;
     $("vCode").textContent = "";
   }
@@ -773,8 +774,16 @@
     state("INTERRUPTED", "Check the transcript, then send or resume.");
   };
   function complete(raw, confidence, review = false) {
-    const text = raw.trim().replace(/^(confirm|पुष्टि|ఖరారు)\s+(\d(?:[ -]?\d){3})[.!]?$/i,
-      (_, verb, digits) => verb + " " + digits.replace(/[ -]/g, ""));
+    // Accept four actual digits, or four explicitly spoken digit names.
+    // Never infer missing digits, homophones, or an approval from a sentence.
+    let text = raw.trim();
+    const code = /^(confirm|पुष्टि|ఖరారు)[, ]+(.+?)[.!]?$/i.exec(text);
+    if (code) {
+      const names = "zero one two three four five six seven eight nine".split(" ");
+      const pieces = code[2].toLowerCase().split(/[, -]+/);
+      const digits = pieces.map(x => names.includes(x) ? String(names.indexOf(x)) : x).join("");
+      if (/^\d{4}$/.test(digits)) text = code[1] + " " + digits;
+    }
     if (!text) return fail("no-speech");
     emptyTurns = 0;
     $("vHeard").textContent = text;
@@ -822,7 +831,8 @@
       if (
         engine() !== "browser" ||
         confidence < 0.93 ||
-        !text.includes(pending.challenge) ||
+        !/^(confirm|पुष्टि|ఖరారు) \d{4}$/i.test(text) ||
+        text.split(" ")[1] !== pending.challenge ||
         !pending.read
       ) {
         if (!silent && engine() === "browser" && pending.read && pending.challenge && reviewAttempts++ < 1) {
@@ -1119,8 +1129,11 @@
               " min",
           ),
         );
+      if (response.phase === "ORDER_PLACED" || result.ready) ui.scrollTop = 0;
       if (result.ready) {
         pending = { ...response, read: false };
+        $("vReviewNow").textContent = "Review order · " + money(response.summary.total);
+        $("vReviewNow").hidden = false;
         $("vQuote").textContent = spoken("", null, response.summary);
         expiry = setTimeout(
           () => {
@@ -1371,9 +1384,20 @@
     showApproval();
     listen();
   };
+  $("vReviewNow").onclick = () => {
+    if (!pending || busy) return;
+    stop();
+    showApproval();
+    state("INTERRUPTED", "Check the items and total before approving.");
+    $("vApproval").scrollIntoView({block:"center"});
+    $("vNo").focus({preventScroll:true});
+  };
   $("vPreview").onclick = () => turn("show my cart", "review");
   $("vYes").onclick = () => {
-    if (pending && !busy && !$("vYes").disabled) turn("yes");
+    if (pending && !busy && !$("vYes").disabled) {
+      $("vYes").disabled = true;
+      turn("yes");
+    }
   };
   $("vNo").onclick = () => turn("not yet");
   $("vEnd").onclick = finish;

@@ -127,7 +127,11 @@ function paintQty(slot) {
   slot.dataset.units = String(quantity);
   slot.replaceChildren();
   if (!quantity) {
-    const b = btn(slot, "", () => manual(d, 1), "add");
+    const b = btn(slot, "", () => {
+      if (slot.closest("#thread .options") && !cart.items.length)
+        return send("Pick " + d.id, "Add " + d.name);
+      return manual(d, 1);
+    }, "add");
     b.innerHTML = "Add " + icon("plus");
     b.setAttribute("aria-label", "Add " + d.name);
   } else {

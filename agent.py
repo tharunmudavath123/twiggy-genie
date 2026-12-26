@@ -184,6 +184,16 @@ async def respond(message, call, state, emit, *, voice=False):
     )
     t = re.sub(r"^go back to (?!earlier options$)(.+)", r"show \1", t)
     t = re.sub(r"^(?:just|keep it) (one|two|three|four|[1-9])$", r"make it \1", t)
+    # A checkout request is a review, never permission to spend.
+    if re.fullmatch(
+        r"(?:(?:please|can you|could you|yes)[:, ]+)*"
+        r"(?:(?:place|submit|confirm|review|show) (?:my |the |this )?order|"
+        r"check ?out|order now|place it|order kar do|order place karo|"
+        r"how much(?: is (?:it|that|my order|the total))?|"
+        r"what(?: is|'s) (?:my |the )?(?:cart |order )?total|show (?:the )?cart)"
+        r"(?: now)?(?: please)?", t
+    ):
+        t = "preview"
     t = normalize_food(t)
     t = {
         "delete that": "remove it",
@@ -394,6 +404,13 @@ async def respond(message, call, state, emit, *, voice=False):
         return navigation
     active = state.get("phase") in PHASES
     choice = resolve(t, state) if active else None
+    if active and t in ("add to cart", "add to my cart", "add to the cart"):
+        rows = state.get("options", [])
+        if len(rows) != 1:
+            if emit and rows:
+                await emit({"shortlist": rows})
+            return "Which option should I add? Say its number or tap the dish."
+        choice = rows
     if t.startswith("pick ") and not active and not pending:
         return "Please review the latest options before choosing."
     state["intent_ms"] = (time.perf_counter() - started) * 1000
@@ -611,6 +628,8 @@ async def respond(message, call, state, emit, *, voice=False):
         return o["order_id"] + " · " + o["status"]
     cart = await call("view_cart")
     state["revision"] = cart["revision"]
+    if pending and t in ("add to cart", "add to my cart", "add to the cart"):
+        return await preview(cart)
     if pending and t.startswith("pick ") and not active:
         return await preview(cart)
     if choice and state.get("list_revision", cart["revision"]) != cart["revision"]:

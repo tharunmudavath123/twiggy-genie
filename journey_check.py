@@ -35,6 +35,24 @@ with sync_playwright() as runtime:
             flush=True,
         )
         page.close()
+    # Tapping Add in chat should produce the same preview as a spoken choice.
+    for width in (360, 1440):
+        page = browser.new_page(viewport={"width": width, "height": 810})
+        page.goto("http://127.0.0.1:8000")
+        page.wait_for_selector("#extra .meal")
+        page.fill("#input", "show dosa under 300")
+        page.press("#input", "Enter")
+        page.wait_for_selector(".options .add")
+        page.wait_for_selector("#composer[aria-busy=false]")
+        page.locator(".options .add").first.click()
+        page.wait_for_selector(".liveTicket")
+        page.wait_for_selector("#composer[aria-busy=false]")
+        assert page.text_content("#count") == "1"
+        page.locator(".liveTicket button.primary").click()
+        page.wait_for_selector("text=Order placed")
+        page.wait_for_selector("#composer[aria-busy=false]")
+        assert page.text_content("#count") == "0"
+        page.close()
     # Browser API adapters only. No microphone, speech service or audio hardware required.
     page = browser.new_page()
     page.add_init_script("""navigator.mediaDevices.getUserMedia=async()=>new AudioContext().createMediaStreamDestination().stream;

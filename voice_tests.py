@@ -250,3 +250,59 @@ class Voice(unittest.TestCase):
                 self.assertTrue(result["review"])
                 self.assertIsNone(result["confidence"])
                 self.assertEqual(result["source"], "local")
+
+    def test_conversational_cart_selection(self):
+        self.enterContext(patch.dict("app.windows", clear=True))
+        for text, index in [
+            ("add the first one to my cart please", 0),
+            ("I will go with the first one", 0),
+            ("first one add to cart", 0),
+            ("add option number 2", 1),
+            ("I want to order the second one", 1),
+            ("place order for the second one", 1),
+            ("put the third one in my cart", 2),
+            ("go ahead with the third one", 2),
+            ("dusra wala cart mein add karo", 1),
+        ]:
+            with self.subTest(text=text):
+                self.say("show dosa under 300")
+                rows = next(e["options"] for e in self.events if "options" in e)
+                result = self.say(text)
+                self.assertEqual(
+                    [e["tool"] for e in self.events if "tool" in e],
+                    ["view_cart", "add_to_cart", "preview_order"],
+                )
+                self.assertEqual(result["summary"]["items"][0]["id"], rows[index]["id"])
+                self.say("clear cart")
+
+    def test_cart_review_rephrases_never_charge(self):
+        self.enterContext(patch.dict("app.windows", clear=True))
+        p = self.say("add D0001")
+        for text in ("place the order", "yes place the order", "confirm my order",
+                     "please place my order", "what is my total", "how much",
+                     "add to cart", "order kar do"):
+            with self.subTest(text=text):
+                old = p
+                p = self.say(text, old)
+                self.assertEqual(p["summary"]["total"], old["summary"]["total"])
+                self.assertEqual([e["tool"] for e in self.events if "tool" in e],
+                                 ["view_cart", "preview_order"])
+        self.assertIn("Order placed", self.approve(p)["text"])
+        self.assertNotIn("Order placed", self.approve(p)["text"])
+
+    def test_unspecified_add_needs_a_choice(self):
+        self.enterContext(patch.dict("app.windows", clear=True))
+        self.say("show dosa under 300")
+        self.assertIn("Which option", self.say("add to cart")["text"])
+        self.assertFalse(any(e.get("tool") == "add_to_cart" for e in self.events))
+        self.assertTrue(self.say("second one")["summary"])
+
+    def test_reject_qualified_add(self):
+        self.enterContext(patch.dict("app.windows", clear=True))
+        for text in ("do not add the first one to my cart please",
+                     "add the second one to my cart without peanuts",
+                     "do not place the order"):
+            self.say("show dosa under 300")
+            self.say(text)
+            self.assertFalse(any(e.get("tool") in ("add_to_cart", "place_order")
+                                 for e in self.events))
