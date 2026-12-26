@@ -16,14 +16,17 @@ function detailsBlock(parent, title, body) {
 export async function report() {
   const p = wide("Evaluation studio");
   const which = dropdown(p, "Recorded evidence", [
-    "Hosted hybrid",
+    "Staging · rules",
+    "Production · hybrid",
     "Local rules",
     "Safety & external SDK",
   ]);
   const content = node(p, "div");
+  let version = 0;
   async function draw() {
+    const current = ++version;
     content.replaceChildren();
-    if (which.selectedIndex === 2) {
+    if (which.selectedIndex === 3) {
       node(
         content,
         "p",
@@ -33,6 +36,7 @@ export async function report() {
         ["Adversarial cases", "test_extra.py"],
         ["Checkout and concurrency", "test_safety.py"],
         ["External MCP probe", "verify_remote.py"],
+        ["Voice test results", "VOICE.md"],
         ["Latest evaluation", "EVALUATION.md"],
         ["CI results", ""],
       ]) {
@@ -41,12 +45,15 @@ export async function report() {
         a.rel = "noopener";
         a.href =
           "https://github.com/tharunmudavath123/twiggy-genie/" +
-          (file ? "blob/main/" + file : "actions");
+          (file ? "blob/genie-reliability-20261225/" + file : "actions");
       }
       return;
     }
-    const kind = which.selectedIndex ? "local-final" : "hosted-final";
+    const kind = ["voice-stage", "hosted-final", "local-final"][
+      which.selectedIndex
+    ];
     const { results: rows, summary: s } = await api("evidence/" + kind);
+    if (current !== version) return;
     content.replaceChildren();
     node(
       content,

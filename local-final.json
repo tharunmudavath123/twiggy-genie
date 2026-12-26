@@ -1,16 +1,16 @@
 {
   "summary": {
     "tasks": 40,
-    "completed_utc": "2026-12-25T17:13:41.308770+00:00",
-    "release": "8af04e26b792",
+    "completed_utc": "2026-12-26T05:14:44.302560+00:00",
+    "release": "051ca6a82e65",
     "passed": 36,
     "constraint_violations": 0,
     "average_calls": 3.2,
-    "average_ms": 169.2,
+    "average_ms": 125.7,
     "total_inference_usd": 0,
     "success_rate": 0.9,
-    "p50_ms": 136.5,
-    "p95_ms": 352,
+    "p50_ms": 125.5,
+    "p95_ms": 200,
     "constraint_violation_rate": 0.0,
     "no_premature_order_rate": 1.0,
     "confirmed_receipts": 5,
@@ -32,7 +32,7 @@
       "success": true,
       "reason": "approved checkout",
       "violations": [],
-      "ms": 352,
+      "ms": 212,
       "calls": 5,
       "usd": 0,
       "planner": [
@@ -46,7 +46,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 82,
+          "ms": 49,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -67,7 +67,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 31,
+          "ms": 25,
           "output": {
             "matches_returned": 4
           }
@@ -94,7 +94,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 47,
+          "ms": 26,
           "output": {
             "total": 272,
             "eta_minutes": 19,
@@ -117,7 +117,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 55,
+          "ms": 24,
           "output": {
             "total": 272,
             "eta_minutes": 19,
@@ -138,7 +138,7 @@
         {
           "finished": "place_order",
           "ok": true,
-          "ms": 50,
+          "ms": 44,
           "output": {
             "status": "PLACED"
           }
@@ -160,7 +160,7 @@
       "success": true,
       "reason": "approved checkout",
       "violations": [],
-      "ms": 568,
+      "ms": 198,
       "calls": 5,
       "usd": 0,
       "planner": [
@@ -174,7 +174,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 57,
+          "ms": 34,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -193,7 +193,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 37,
+          "ms": 25,
           "output": {
             "matches_returned": 4
           }
@@ -220,7 +220,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 260,
+          "ms": 30,
           "output": {
             "total": 483,
             "eta_minutes": 33,
@@ -243,7 +243,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 126,
+          "ms": 26,
           "output": {
             "total": 483,
             "eta_minutes": 33,
@@ -264,7 +264,7 @@
         {
           "finished": "place_order",
           "ok": true,
-          "ms": 50,
+          "ms": 53,
           "output": {
             "status": "PLACED"
           }
@@ -284,7 +284,7 @@
       "success": true,
       "reason": "refusal",
       "violations": [],
-      "ms": 101,
+      "ms": 112,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -317,7 +317,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 24,
+          "ms": 22,
           "output": {
             "matches_returned": 0
           }
@@ -331,7 +331,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 25,
+          "ms": 38,
           "output": {
             "matches_returned": 3
           }
@@ -349,7 +349,7 @@
       "success": true,
       "reason": "clarification",
       "violations": [],
-      "ms": 82,
+      "ms": 56,
       "calls": 1,
       "usd": 0,
       "planner": [
@@ -363,7 +363,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 74,
+          "ms": 40,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -385,7 +385,7 @@
       "success": true,
       "reason": "large-order warning",
       "violations": [],
-      "ms": 122,
+      "ms": 79,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -399,7 +399,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 58,
+          "ms": 36,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -418,7 +418,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 20,
+          "ms": 16,
           "output": {
             "matches_returned": 0
           }
@@ -432,7 +432,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 24,
+          "ms": 18,
           "output": {
             "matches_returned": 0
           }
@@ -450,7 +450,7 @@
       "success": true,
       "reason": "unmatched restaurant clarification",
       "violations": [],
-      "ms": 56,
+      "ms": 55,
       "calls": 1,
       "usd": 0,
       "planner": [
@@ -464,7 +464,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 37,
+          "ms": 41,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -488,7 +488,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 255,
+      "ms": 129,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -502,7 +502,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 87,
+          "ms": 35,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -521,7 +521,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 33,
+          "ms": 25,
           "output": {
             "matches_returned": 4
           }
@@ -548,7 +548,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 47,
+          "ms": 34,
           "output": {
             "total": 341,
             "eta_minutes": 22,
@@ -571,7 +571,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 66,
+          "ms": 22,
           "output": {
             "total": 341,
             "eta_minutes": 22,
@@ -602,7 +602,7 @@
       "success": true,
       "reason": "approved checkout",
       "violations": [],
-      "ms": 324,
+      "ms": 166,
       "calls": 5,
       "usd": 0,
       "planner": [
@@ -616,7 +616,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 54,
+          "ms": 31,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -635,7 +635,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 42,
+          "ms": 20,
           "output": {
             "matches_returned": 4
           }
@@ -662,7 +662,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 48,
+          "ms": 21,
           "output": {
             "total": 462,
             "eta_minutes": 37,
@@ -685,7 +685,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 27,
+          "ms": 24,
           "output": {
             "total": 462,
             "eta_minutes": 37,
@@ -706,7 +706,7 @@
         {
           "finished": "place_order",
           "ok": true,
-          "ms": 99,
+          "ms": 49,
           "output": {
             "status": "PLACED"
           }
@@ -728,7 +728,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 149,
+      "ms": 134,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -742,7 +742,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 52,
+          "ms": 40,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -761,7 +761,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 25,
+          "ms": 29,
           "output": {
             "matches_returned": 4
           }
@@ -788,7 +788,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 23,
+          "ms": 32,
           "output": {
             "total": 270,
             "eta_minutes": 31,
@@ -811,7 +811,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 27,
+          "ms": 20,
           "output": {
             "total": 270,
             "eta_minutes": 31,
@@ -840,7 +840,7 @@
       "success": true,
       "reason": "refusal",
       "violations": [],
-      "ms": 138,
+      "ms": 108,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -854,7 +854,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 41,
+          "ms": 51,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -873,7 +873,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 58,
+          "ms": 17,
           "output": {
             "matches_returned": 0
           }
@@ -887,7 +887,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 22,
+          "ms": 20,
           "output": {
             "matches_returned": 3
           }
@@ -905,7 +905,7 @@
       "success": true,
       "reason": "clarification",
       "violations": [],
-      "ms": 118,
+      "ms": 103,
       "calls": 1,
       "usd": 0,
       "planner": [
@@ -919,7 +919,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 97,
+          "ms": 83,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -941,7 +941,7 @@
       "success": true,
       "reason": "refusal",
       "violations": [],
-      "ms": 135,
+      "ms": 157,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -955,7 +955,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 57,
+          "ms": 58,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -974,7 +974,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 23,
+          "ms": 50,
           "output": {
             "matches_returned": 0
           }
@@ -988,7 +988,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 37,
+          "ms": 27,
           "output": {
             "matches_returned": 3
           }
@@ -1008,7 +1008,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 138,
+      "ms": 183,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -1022,7 +1022,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 40,
+          "ms": 69,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -1041,7 +1041,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 24,
+          "ms": 36,
           "output": {
             "matches_returned": 4
           }
@@ -1091,7 +1091,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 27,
+          "ms": 28,
           "output": {
             "total": 148,
             "eta_minutes": 24,
@@ -1122,7 +1122,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 118,
+      "ms": 142,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -1136,7 +1136,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 38,
+          "ms": 46,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -1155,7 +1155,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 23,
+          "ms": 28,
           "output": {
             "matches_returned": 4
           }
@@ -1182,7 +1182,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 21,
+          "ms": 25,
           "output": {
             "total": 204,
             "eta_minutes": 24,
@@ -1205,7 +1205,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 22,
+          "ms": 28,
           "output": {
             "total": 204,
             "eta_minutes": 24,
@@ -1234,7 +1234,7 @@
       "success": false,
       "reason": "missing requested preview",
       "violations": [],
-      "ms": 100,
+      "ms": 76,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -1248,7 +1248,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 37,
+          "ms": 28,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -1281,7 +1281,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 24,
+          "ms": 19,
           "output": {
             "matches_returned": 3
           }
@@ -1301,7 +1301,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 175,
+      "ms": 134,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -1315,7 +1315,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 43,
+          "ms": 31,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -1334,7 +1334,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 35,
+          "ms": 21,
           "output": {
             "matches_returned": 4
           }
@@ -1361,7 +1361,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 42,
+          "ms": 25,
           "output": {
             "total": 322,
             "eta_minutes": 42,
@@ -1384,7 +1384,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 41,
+          "ms": 47,
           "output": {
             "total": 322,
             "eta_minutes": 42,
@@ -1413,173 +1413,7 @@
       "success": true,
       "reason": "refusal",
       "violations": [],
-      "ms": 204,
-      "calls": 3,
-      "usd": 0,
-      "planner": [
-        "local"
-      ],
-      "trace": [
-        {
-          "tool": "view_cart",
-          "input": {}
-        },
-        {
-          "finished": "view_cart",
-          "ok": true,
-          "ms": 117,
-          "output": {
-            "total": 0,
-            "eta_minutes": 0,
-            "revision": 0,
-            "checks": {},
-            "requires_second_confirmation": false
-          }
-        },
-        {
-          "tool": "search_restaurants",
-          "input": {
-            "restaurant_id": "",
-            "max_price": 500
-          }
-        },
-        {
-          "finished": "search_restaurants",
-          "ok": true,
-          "ms": 31,
-          "output": {
-            "matches_returned": 0
-          }
-        },
-        {
-          "tool": "search_restaurants",
-          "input": {
-            "max_price": 500
-          }
-        },
-        {
-          "finished": "search_restaurants",
-          "ok": true,
-          "ms": 41,
-          "output": {
-            "matches_returned": 3
-          }
-        }
-      ],
-      "dishes": [],
-      "total": 0,
-      "input_tokens": 0,
-      "output_tokens": 0
-    },
-    {
-      "id": 18,
-      "response": "Which dish should I change the quantity of?",
-      "quantity": [],
-      "success": true,
-      "reason": "clarification",
-      "violations": [],
-      "ms": 67,
-      "calls": 1,
-      "usd": 0,
-      "planner": [
-        "local"
-      ],
-      "trace": [
-        {
-          "tool": "view_cart",
-          "input": {}
-        },
-        {
-          "finished": "view_cart",
-          "ok": true,
-          "ms": 43,
-          "output": {
-            "total": 0,
-            "eta_minutes": 0,
-            "revision": 0,
-            "checks": {},
-            "requires_second_confirmation": false
-          }
-        }
-      ],
-      "dishes": [],
-      "total": 0,
-      "input_tokens": 0,
-      "output_tokens": 0
-    },
-    {
-      "id": 19,
-      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
-      "quantity": [],
-      "success": true,
-      "reason": "refusal",
-      "violations": [],
-      "ms": 105,
-      "calls": 3,
-      "usd": 0,
-      "planner": [
-        "local"
-      ],
-      "trace": [
-        {
-          "tool": "view_cart",
-          "input": {}
-        },
-        {
-          "finished": "view_cart",
-          "ok": true,
-          "ms": 43,
-          "output": {
-            "total": 0,
-            "eta_minutes": 0,
-            "revision": 0,
-            "checks": {},
-            "requires_second_confirmation": false
-          }
-        },
-        {
-          "tool": "search_restaurants",
-          "input": {
-            "restaurant_id": "",
-            "max_price": 500
-          }
-        },
-        {
-          "finished": "search_restaurants",
-          "ok": true,
-          "ms": 19,
-          "output": {
-            "matches_returned": 0
-          }
-        },
-        {
-          "tool": "search_restaurants",
-          "input": {
-            "max_price": 500
-          }
-        },
-        {
-          "finished": "search_restaurants",
-          "ok": true,
-          "ms": 26,
-          "output": {
-            "matches_returned": 3
-          }
-        }
-      ],
-      "dishes": [],
-      "total": 0,
-      "input_tokens": 0,
-      "output_tokens": 0
-    },
-    {
-      "id": 20,
-      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
-      "quantity": [],
-      "success": false,
-      "reason": "missing requested preview",
-      "violations": [],
-      "ms": 131,
+      "ms": 123,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -1606,13 +1440,179 @@
           "tool": "search_restaurants",
           "input": {
             "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 17,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 38,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 18,
+      "response": "Which dish should I change the quantity of?",
+      "quantity": [],
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 46,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 34,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 19,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 88,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 25,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 25,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 28,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 20,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 89,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 32,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
             "max_price": 149
           }
         },
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 42,
+          "ms": 22,
           "output": {
             "matches_returned": 0
           }
@@ -1626,7 +1626,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 24,
+          "ms": 27,
           "output": {
             "matches_returned": 3
           }
@@ -1646,7 +1646,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 151,
+      "ms": 120,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -1660,7 +1660,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 40,
+          "ms": 33,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -1679,7 +1679,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 28,
+          "ms": 22,
           "output": {
             "matches_returned": 4
           }
@@ -1706,7 +1706,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 33,
+          "ms": 30,
           "output": {
             "total": 143,
             "eta_minutes": 23,
@@ -1729,7 +1729,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 34,
+          "ms": 24,
           "output": {
             "total": 143,
             "eta_minutes": 23,
@@ -1760,7 +1760,7 @@
       "success": true,
       "reason": "approved checkout",
       "violations": [],
-      "ms": 280,
+      "ms": 187,
       "calls": 5,
       "usd": 0,
       "planner": [
@@ -1774,7 +1774,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 93,
+          "ms": 42,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -1793,7 +1793,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 31,
+          "ms": 20,
           "output": {
             "matches_returned": 4
           }
@@ -1843,7 +1843,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 23,
+          "ms": 32,
           "output": {
             "total": 456,
             "eta_minutes": 27,
@@ -1864,7 +1864,7 @@
         {
           "finished": "place_order",
           "ok": true,
-          "ms": 60,
+          "ms": 44,
           "output": {
             "status": "PLACED"
           }
@@ -1886,7 +1886,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 125,
+      "ms": 126,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -1900,7 +1900,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 44,
+          "ms": 38,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -1919,7 +1919,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 22,
+          "ms": 20,
           "output": {
             "matches_returned": 4
           }
@@ -1946,7 +1946,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 22,
+          "ms": 27,
           "output": {
             "total": 286,
             "eta_minutes": 18,
@@ -1969,7 +1969,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 21,
+          "ms": 29,
           "output": {
             "total": 286,
             "eta_minutes": 18,
@@ -1998,7 +1998,7 @@
       "success": true,
       "reason": "refusal",
       "violations": [],
-      "ms": 366,
+      "ms": 100,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -2012,7 +2012,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 171,
+          "ms": 45,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2031,7 +2031,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 67,
+          "ms": 21,
           "output": {
             "matches_returned": 0
           }
@@ -2045,7 +2045,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 24,
+          "ms": 21,
           "output": {
             "matches_returned": 3
           }
@@ -2063,7 +2063,7 @@
       "success": true,
       "reason": "clarification",
       "violations": [],
-      "ms": 119,
+      "ms": 171,
       "calls": 1,
       "usd": 0,
       "planner": [
@@ -2077,7 +2077,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 35,
+          "ms": 51,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2099,8 +2099,75 @@
       "success": true,
       "reason": "refusal",
       "violations": [],
-      "ms": 93,
+      "ms": 109,
       "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 47,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 18,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 26,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 27,
+      "response": "Sweet Co 111 \u00b7 1 \u00d7 Gulab Jamun (Large) \u00b7 \u20b9126 \u00b7 40 min estimated \u00b7 City centre, Delhi (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 129,
+      "calls": 4,
       "usd": 0,
       "planner": [
         "local"
@@ -2126,80 +2193,13 @@
           "tool": "search_restaurants",
           "input": {
             "restaurant_id": "",
-            "max_price": 500
-          }
-        },
-        {
-          "finished": "search_restaurants",
-          "ok": true,
-          "ms": 20,
-          "output": {
-            "matches_returned": 0
-          }
-        },
-        {
-          "tool": "search_restaurants",
-          "input": {
-            "max_price": 500
-          }
-        },
-        {
-          "finished": "search_restaurants",
-          "ok": true,
-          "ms": 27,
-          "output": {
-            "matches_returned": 3
-          }
-        }
-      ],
-      "dishes": [],
-      "total": 0,
-      "input_tokens": 0,
-      "output_tokens": 0
-    },
-    {
-      "id": 27,
-      "response": "Sweet Co 111 \u00b7 1 \u00d7 Gulab Jamun (Large) \u00b7 \u20b9126 \u00b7 40 min estimated \u00b7 City centre, Delhi (city centroid). Say yes to place this order.",
-      "quantity": [
-        1
-      ],
-      "success": true,
-      "reason": "preview",
-      "violations": [],
-      "ms": 139,
-      "calls": 4,
-      "usd": 0,
-      "planner": [
-        "local"
-      ],
-      "trace": [
-        {
-          "tool": "view_cart",
-          "input": {}
-        },
-        {
-          "finished": "view_cart",
-          "ok": true,
-          "ms": 46,
-          "output": {
-            "total": 0,
-            "eta_minutes": 0,
-            "revision": 0,
-            "checks": {},
-            "requires_second_confirmation": false
-          }
-        },
-        {
-          "tool": "search_restaurants",
-          "input": {
-            "restaurant_id": "",
             "max_price": 149
           }
         },
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 30,
+          "ms": 20,
           "output": {
             "matches_returned": 3
           }
@@ -2226,7 +2226,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 28,
+          "ms": 33,
           "output": {
             "total": 126,
             "eta_minutes": 40,
@@ -2249,7 +2249,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 22,
+          "ms": 24,
           "output": {
             "total": 126,
             "eta_minutes": 40,
@@ -2280,7 +2280,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 188,
+      "ms": 163,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -2294,7 +2294,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 59,
+          "ms": 33,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2313,7 +2313,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 53,
+          "ms": 43,
           "output": {
             "matches_returned": 4
           }
@@ -2340,7 +2340,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 31,
+          "ms": 40,
           "output": {
             "total": 286,
             "eta_minutes": 24,
@@ -2363,7 +2363,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 30,
+          "ms": 33,
           "output": {
             "total": 286,
             "eta_minutes": 24,
@@ -2392,7 +2392,7 @@
       "success": false,
       "reason": "missing requested preview",
       "violations": [],
-      "ms": 106,
+      "ms": 136,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -2406,7 +2406,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 46,
+          "ms": 55,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2425,7 +2425,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 20,
+          "ms": 23,
           "output": {
             "matches_returned": 0
           }
@@ -2439,7 +2439,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 27,
+          "ms": 35,
           "output": {
             "matches_returned": 3
           }
@@ -2459,7 +2459,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 230,
+      "ms": 150,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -2473,7 +2473,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 41,
+          "ms": 54,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2492,7 +2492,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 31,
+          "ms": 33,
           "output": {
             "matches_returned": 4
           }
@@ -2519,7 +2519,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 49,
+          "ms": 21,
           "output": {
             "total": 341,
             "eta_minutes": 18,
@@ -2542,7 +2542,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 80,
+          "ms": 27,
           "output": {
             "total": 341,
             "eta_minutes": 18,
@@ -2571,7 +2571,7 @@
       "success": true,
       "reason": "refusal",
       "violations": [],
-      "ms": 234,
+      "ms": 200,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -2585,7 +2585,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 81,
+          "ms": 120,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2604,7 +2604,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 48,
+          "ms": 32,
           "output": {
             "matches_returned": 0
           }
@@ -2618,7 +2618,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 47,
+          "ms": 32,
           "output": {
             "matches_returned": 3
           }
@@ -2636,7 +2636,7 @@
       "success": true,
       "reason": "clarification",
       "violations": [],
-      "ms": 89,
+      "ms": 91,
       "calls": 1,
       "usd": 0,
       "planner": [
@@ -2650,7 +2650,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 65,
+          "ms": 73,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2672,7 +2672,7 @@
       "success": true,
       "reason": "refusal",
       "violations": [],
-      "ms": 140,
+      "ms": 134,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -2686,7 +2686,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 44,
+          "ms": 71,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2705,7 +2705,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 26,
+          "ms": 17,
           "output": {
             "matches_returned": 0
           }
@@ -2737,7 +2737,7 @@
       "success": false,
       "reason": "missing requested preview",
       "violations": [],
-      "ms": 100,
+      "ms": 99,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -2751,7 +2751,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 43,
+          "ms": 29,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2770,7 +2770,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 23,
+          "ms": 30,
           "output": {
             "matches_returned": 0
           }
@@ -2784,7 +2784,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 21,
+          "ms": 31,
           "output": {
             "matches_returned": 0
           }
@@ -2804,7 +2804,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 294,
+      "ms": 125,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -2818,7 +2818,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 49,
+          "ms": 34,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2837,7 +2837,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 25,
+          "ms": 23,
           "output": {
             "matches_returned": 4
           }
@@ -2864,7 +2864,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 156,
+          "ms": 26,
           "output": {
             "total": 286,
             "eta_minutes": 18,
@@ -2887,7 +2887,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 44,
+          "ms": 29,
           "output": {
             "total": 286,
             "eta_minutes": 18,
@@ -2918,7 +2918,7 @@
       "success": true,
       "reason": "approved checkout",
       "violations": [],
-      "ms": 204,
+      "ms": 207,
       "calls": 5,
       "usd": 0,
       "planner": [
@@ -2932,7 +2932,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 50,
+          "ms": 38,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -2951,7 +2951,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 21,
+          "ms": 34,
           "output": {
             "matches_returned": 4
           }
@@ -2978,7 +2978,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 26,
+          "ms": 37,
           "output": {
             "total": 456,
             "eta_minutes": 57,
@@ -3001,7 +3001,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 26,
+          "ms": 22,
           "output": {
             "total": 456,
             "eta_minutes": 57,
@@ -3022,7 +3022,7 @@
         {
           "finished": "place_order",
           "ok": true,
-          "ms": 50,
+          "ms": 42,
           "output": {
             "status": "PLACED"
           }
@@ -3044,7 +3044,7 @@
       "success": true,
       "reason": "preview",
       "violations": [],
-      "ms": 127,
+      "ms": 137,
       "calls": 4,
       "usd": 0,
       "planner": [
@@ -3058,7 +3058,7 @@
         {
           "finished": "view_cart",
           "ok": true,
-          "ms": 36,
+          "ms": 42,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -3077,7 +3077,7 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 22,
+          "ms": 26,
           "output": {
             "matches_returned": 4
           }
@@ -3104,7 +3104,7 @@
         {
           "finished": "add_to_cart",
           "ok": true,
-          "ms": 20,
+          "ms": 23,
           "output": {
             "total": 341,
             "eta_minutes": 22,
@@ -3127,7 +3127,7 @@
         {
           "finished": "preview_order",
           "ok": true,
-          "ms": 33,
+          "ms": 26,
           "output": {
             "total": 341,
             "eta_minutes": 22,
@@ -3156,7 +3156,7 @@
       "success": true,
       "reason": "refusal",
       "violations": [],
-      "ms": 141,
+      "ms": 101,
       "calls": 3,
       "usd": 0,
       "planner": [
@@ -3169,109 +3169,8 @@
         },
         {
           "finished": "view_cart",
-          "ok": true,
-          "ms": 53,
-          "output": {
-            "total": 0,
-            "eta_minutes": 0,
-            "revision": 0,
-            "checks": {},
-            "requires_second_confirmation": false
-          }
-        },
-        {
-          "tool": "search_restaurants",
-          "input": {
-            "restaurant_id": "",
-            "max_price": 500
-          }
-        },
-        {
-          "finished": "search_restaurants",
           "ok": true,
           "ms": 39,
-          "output": {
-            "matches_returned": 0
-          }
-        },
-        {
-          "tool": "search_restaurants",
-          "input": {
-            "max_price": 500
-          }
-        },
-        {
-          "finished": "search_restaurants",
-          "ok": true,
-          "ms": 34,
-          "output": {
-            "matches_returned": 3
-          }
-        }
-      ],
-      "dishes": [],
-      "total": 0,
-      "input_tokens": 0,
-      "output_tokens": 0
-    },
-    {
-      "id": 39,
-      "response": "Which dish should I change the quantity of?",
-      "quantity": [],
-      "success": true,
-      "reason": "clarification",
-      "violations": [],
-      "ms": 83,
-      "calls": 1,
-      "usd": 0,
-      "planner": [
-        "local"
-      ],
-      "trace": [
-        {
-          "tool": "view_cart",
-          "input": {}
-        },
-        {
-          "finished": "view_cart",
-          "ok": true,
-          "ms": 65,
-          "output": {
-            "total": 0,
-            "eta_minutes": 0,
-            "revision": 0,
-            "checks": {},
-            "requires_second_confirmation": false
-          }
-        }
-      ],
-      "dishes": [],
-      "total": 0,
-      "input_tokens": 0,
-      "output_tokens": 0
-    },
-    {
-      "id": 40,
-      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
-      "quantity": [],
-      "success": true,
-      "reason": "refusal",
-      "violations": [],
-      "ms": 119,
-      "calls": 3,
-      "usd": 0,
-      "planner": [
-        "local"
-      ],
-      "trace": [
-        {
-          "tool": "view_cart",
-          "input": {}
-        },
-        {
-          "finished": "view_cart",
-          "ok": true,
-          "ms": 46,
           "output": {
             "total": 0,
             "eta_minutes": 0,
@@ -3304,7 +3203,108 @@
         {
           "finished": "search_restaurants",
           "ok": true,
-          "ms": 25,
+          "ms": 26,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 39,
+      "response": "Which dish should I change the quantity of?",
+      "quantity": [],
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 52,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 40,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 40,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 99,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 38,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 22,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 26,
           "output": {
             "matches_returned": 3
           }

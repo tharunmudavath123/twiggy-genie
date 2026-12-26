@@ -2,6 +2,8 @@
 
 Order from a six-city catalogue through a conversational web app or an authenticated MCP client. The app uses the same eight MCP tools as external assistants. Delivery, addresses and payments are simulated. Use fictitious personal information.
 
+**[Talk to Genie on free staging](https://twiggy-genie-voice-stage.onrender.com/)** · [Voice setup and results](VOICE.md)
+
 **[Try the live demo](https://twiggy-genie-z5il.onrender.com)** · [Health check](https://twiggy-genie-z5il.onrender.com/healthz)
 
 The free Singapore instance uses Groq for intent extraction with a local fallback and temporary storage. Allow time for startup after inactivity. Use `https://twiggy-genie-z5il.onrender.com/mcp` for Streamable HTTP. To create a disposable test token, follow the instructions under [External MCP client](#external-mcp-client) with `BASE=https://twiggy-genie-z5il.onrender.com`. Keep tokens private.
@@ -24,7 +26,7 @@ The public demo uses temporary SQLite until an operator connects PostgreSQL. Che
 
 ## Release status
 
-This branch is staged. Render is unchanged pending a verified backup. Its latest [hosted run](hosted-final.json) on dc9bfe3 passed 36/40 with 20 validated model calls, 14 rate-limit fallbacks and six direct rules tasks. The branch [local run](local-final.json) passed 36/40. See [test evidence](EVALUATION.md) for timings and known misses.
+Voice mode is on a separate temporary Render service. Production is unchanged pending a verified backup. The latest [staging run](voice-stage.json) passed 36/40 with direct rules and no model calls. The recorded [production run](hosted-final.json) on dc9bfe3 passed 36/40 with 20 validated model calls, 14 rate-limit fallbacks and six direct rules tasks. The branch [local run](local-final.json) passed 36/40. See [test evidence](EVALUATION.md) for timings and known misses.
 
 One FastAPI process hosts the browser, commerce API, official Python MCP SDK and order simulator. SQLite stores accounts, cart revisions, immutable receipts and event history. Checked JSON provides the read-only catalogue. The profile and quote determine which orders are permitted. Cart checks and provider tool-call progress stream to the browser. The final answer uses verified figures from commerce. Simulated delivery events stream through authenticated SSE.
 
@@ -44,7 +46,7 @@ The seed script fetches the [challenge archive](https://d2ufls9ug2ki79.cloudfron
 
 1. Try “Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian”. Inspect the trace, restaurant, price, ETA and allergens. Say “yes” to buy, then “track order”. Status updates arrive automatically every 12 seconds, subject to a two-second poll.
 2. Choose “My usual” for a previous single-item order. Clear the cart, set a ₹1,000 budget and try “Add D0001”, “Make it two”, then “Swap the dosa for something less spicy”. A new preview replaces the previous one.
-3. Test “Bhai 300 ke andar kuch teekha veg, peanuts nahi”. The microphone fills the input for review. Read aloud toggles speech synthesis. Speech needs browser support and microphone permission. Browser speech services may process audio remotely.
+3. Test “Bhai 300 ke andar kuch teekha veg, peanuts nahi”. Talk to Genie opens a continuous session. The small composer microphone fills the input for review. Read aloud toggles speech synthesis. Speech needs browser support and microphone permission. Browser speech services may process audio remotely.
 4. Add a dish and invite friends. Open the link in another browser profile, choose personal preferences and add a dish. Check that the owner sees the changed cart and must review again. Links allow additions for 15 minutes. Keep them private.
 5. To exercise the high-value gate, set a ₹6,000 budget in Bengaluru, add D0001 and say “Make it 7”. The first yes leads to a second review and only the next yes places the order.
 
@@ -125,7 +127,7 @@ Recorded localhost run with the local planner and all 40 supplied intents:
 | Tasks passed | 36/40 (90%) |
 | Detected constraint violations | 0 |
 | Average agent tool calls per task | 3.2 |
-| Mean chat latency per task | 169.2 ms |
+| Mean chat latency per task | 125.7 ms |
 | Total inference cost | $0 |
 
 Latency includes all streamed chat turns and excludes account creation and evaluator inspections. Cost excludes hosting. Model calls without pricing or reliable usage are recorded as unknown. Set REPORT to a different path to keep another run separate. The results panel displays the committed run.

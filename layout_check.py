@@ -31,6 +31,9 @@ with sync_playwright() as p:
     page.click("#close")
     page.click("#results")
     page.wait_for_selector(".heroStat")
+    for label in ("Production · hybrid", "Local rules", "Staging · rules"):
+        page.locator("#panel select").first.select_option(label=label)
+        page.wait_for_selector(".heroStat")
     page.click("#close")
     page.click("#lab")
     page.click("#panel .primary")

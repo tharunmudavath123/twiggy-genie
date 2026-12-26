@@ -1,8 +1,23 @@
+# Voice verification · 26 December 2026
+
+[Voice report](VOICE.md) · [Rules on staging](voice-stage.json) · [Local rules](local-final.json) · [Production hybrid archive](hosted-final.json)
+
+The original evaluator ran against application revision 051ca6a82e65. All 40 intents ran locally and again on the separate free Render service. Both passed 36/40 with five confirmed receipts and no detected constraint violations or premature orders. The same four catalogue misses remain, with evidence below. These runs used no model tokens. They do not measure provider reliability.
+
+| Target | Mean chat time | Median | p95 |
+|---|---:|---:|---:|
+| Local, sequential | 125.7 ms | 125.5 ms | 200 ms |
+| Singapore staging, three evaluator workers | 2,551.4 ms | 2,249 ms | 4,506 ms |
+
+These measurements include network and any approval turns. Speech and the external MCP probe also ran during the staging evaluation. The two-second target was missed on staging. Speech measurements are separate. Use REPORT=voice-stage.json with EVAL_BASE and BENCH_RELEASE to refresh the staging snapshot without replacing production evidence. The dashboard reads the three committed snapshots separately. Publishing to GitHub and rolling out a snapshot to Render remain explicit actions.
+
+---
+
 # Reliability branch · 25 December 2026
 
-[Application commit 8af04e26b792](https://github.com/tharunmudavath123/twiggy-genie/commit/8af04e26b7924c08ecc64cab1afa67516f1e7f28) · [CI and Docker](https://github.com/tharunmudavath123/twiggy-genie/actions/runs/51820019126) · [Latest local traces](local-final.json) · [Last deployed traces](hosted-final.json) · [Demonstration](DEMO.md)
+[Application commit 8af04e26b792](https://github.com/tharunmudavath123/twiggy-genie/commit/8af04e26b7924c08ecc64cab1afa67516f1e7f28) · [CI and Docker](https://github.com/tharunmudavath123/twiggy-genie/actions/runs/51820019126) · [Historical local traces](https://github.com/tharunmudavath123/twiggy-genie/blob/b470574bde2776d71ad0f072d8c08e31bb9d2eac/local-final.json) · [Last deployed traces](hosted-final.json) · [Demonstration](DEMO.md)
 
-**Deployment is on hold.** The public service reported SQLite. No redeploy, reset, credentials update or production migration was performed for this branch. Its changes and evaluation dashboard will be visible after a safe rollout. The public service still shows the previous 35/40 snapshot. The branch loads the last verified hosted result from dc9bfe3 and its own local run separately.
+**Production deployment is on hold.** The public service reported SQLite. No production redeploy, reset, credentials update or production migration was performed for this branch. Voice staging has its own evaluation dashboard. The public service still shows the previous 35/40 snapshot. The branch loads the last verified hosted result from dc9bfe3 and its own local run separately.
 
 ## Reproduced results
 
@@ -40,7 +55,7 @@ The regression cases in test_extra.py assert that there is no premature cart edi
 
 ## Model evidence and limits
 
-The latest hosted run remains dc9bfe3 at 36/40 with 20 validated model tasks, 14 HTTP 429 fallbacks and six direct rules tasks. That is 20 of 34 model attempts by task (58.8%). Its partial usage was 10,009 input and 7,940 output tokens. No total cost can be derived without the remaining usage and pricing. The branch used no paid inference. Its mock tests cover throttling, secondary selection, timeout, in-flight sharing and invalid model output. Live provider execution, a 95% model success rate and sub-two-second hosted latency have not been established for this branch. No private service key was copied out of Render.
+The last production hybrid run remains dc9bfe3 at 36/40 with 20 validated model tasks, 14 HTTP 429 fallbacks and six direct rules tasks. That is 20 of 34 model attempts by task (58.8%). Its partial usage was 10,009 input and 7,940 output tokens. No total cost can be derived without the remaining usage and pricing. The branch used no paid inference. Its mock tests cover throttling, secondary selection, timeout, in-flight sharing and invalid model output. Live provider execution, a 95% model success rate and sub-two-second hosted latency have not been established for this branch. No private service key was copied out of Render.
 
 The dashboard reads the latest complete local and hosted files. Running evaluate.py from a versioned checkout publishes the local evidence by default. For a future HTTPS run set EVAL_BASE and BENCH_RELEASE to the verified deployed version. Use REPORT with a separate filename for experiments. Failed or partial executions leave the previous dashboard JSON intact. The dashboard reads files on the serving host. To update a packaged public deployment, include the reports in its next verified build.
 

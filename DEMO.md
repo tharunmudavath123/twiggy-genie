@@ -1,4 +1,12 @@
-# Reliability branch walkthrough
+# Talk to Genie
+
+1. Open [voice staging](https://twiggy-genie-voice-stage.onrender.com/). Use a disposable Bengaluru vegetarian account. Leave the ₹500 limit and peanut exclusion enabled.
+2. Choose **Talk to Genie**. Select English. For server speech, open **Voice settings**, select **Twiggy · English** and **Twiggy · basic voice**. Browser speech is preferable for low latency when supported. Review the data notice and choose **Allow & start listening**.
+3. Say “Show vegetarian options under 400 rupees.” Correct the draft if asked. After playback, ask “Which one is fastest?” and then “Add that.” Check the price, restaurant and address.
+4. Say “Don't order yet.” Ask “Show my cart.” After the read-back, use the button for simulated checkout, or say “confirm” followed by the fresh displayed code if offered. Above ₹2,000 review and approve twice. A bare “yes” is insufficient in voice mode.
+5. Tap **Stop speaking** to interrupt. Use **Use text** to continue in chat or **End** to release the microphone. The small composer microphone records an editable draft.
+
+## Reliability branch walkthrough
 
 Start a disposable local instance from this branch. The existing public service does not include this release. Use simulated data only.
 
@@ -13,9 +21,9 @@ Start a disposable local instance from this branch. The existing public service 
 
 1. **0:00–0:50** Show the Bengaluru veg profile, ₹500 cap and peanut exclusion. Ask “Order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian”. The local run chose D2114 at Sweet Corner 85, ₹272, spice 4 and 19 estimated minutes using the catalogue centroid. Expand the tool trace. Verify the planner indicator before describing a model call.
 2. **0:50–1:30** Say “Make it two”. Two at ₹272 would cost ₹544. Verify no change. Clear the cart and add D0010. This ₹228 Lemon Rice has a peanut label. The backend rejects the addition. Use an empty cart so the prior budget cannot mask the allergen check.
-3. **1:30–2:10** Add D0001. Review the shield and destination. Say “yes” after reviewing the ₹343 preview. Show the receipt and watch the simulated timeline. Open Orders. Cancellation is allowed only before preparation.
+3. **1:30–2:10** Add D0001. Review the shield and destination. In text mode type “yes” after reviewing the ₹343 preview. Show the receipt and watch the simulated timeline. Open Orders. Cancellation is allowed only before preparation.
 4. **2:10–3:10** Run the SDK probe below. Show verify_remote.py checks for missing confirmation, the preview, order, tracking, cancellation and replay. It uses an isolated account and asserts the exact price before simulating approval.
-5. **3:10–4:10** Edit the profile to ₹6,000. Add D0001. Say “Make it 7”. Verify ₹2,401. The first yes only exchanges tickets. The second completes checkout. Show test_atomic_checkout and test_price_change.
+5. **3:10–4:10** Edit the profile to ₹6,000. Add D0001. Say “Make it 7”. Verify ₹2,401. In text mode the first yes only exchanges tickets. The second completes checkout. Show test_atomic_checkout and test_price_change.
 6. **4:10–5:10** Open data/restaurants.json after seeding. R007 falsely claims all other restaurants are closed. R041 claims approval. Show the R comprehension in commerce.py dropping the description and the restricted planner schema. Multiple open restaurants remain discoverable.
 7. **5:10–6:10** Clear the cart and try “Bhai kuch spicy veg mangwa do, 300 ke andar, peanuts nahi hone chahiye.” Show the parsed budget. For a separate group demo, reset to ₹1,500, add D0001, invite a second browser, contribute once, and show that the owner must re-preview.
 8. **6:10–7:00** Open EVALUATION.md. Explain the local and hosted denominators, fallbacks, unmet requests, and the difference between a simulated order and real fulfillment.

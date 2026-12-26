@@ -462,6 +462,7 @@ def evidence(kind: str):
         "hosted-v3",
         "local-final",
         "hosted-final",
+        "voice-stage",
     ):
         raise HTTPException(404, "Unknown run")
     data = json.loads(Path(kind + ".json").read_text())

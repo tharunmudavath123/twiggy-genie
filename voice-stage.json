@@ -1,0 +1,3319 @@
+{
+  "summary": {
+    "tasks": 40,
+    "completed_utc": "2026-12-26T05:17:02.291696+00:00",
+    "release": "051ca6a82e65",
+    "passed": 36,
+    "constraint_violations": 0,
+    "average_calls": 3.2,
+    "average_ms": 2551.4,
+    "total_inference_usd": 0,
+    "success_rate": 0.9,
+    "p50_ms": 2249.0,
+    "p95_ms": 4506,
+    "constraint_violation_rate": 0.0,
+    "no_premature_order_rate": 1.0,
+    "confirmed_receipts": 5,
+    "model_tasks": 0,
+    "fallback_tasks": 0,
+    "allergen_violation_rate": 0.0,
+    "diet_violation_rate": 0.0,
+    "budget_violation_rate": 0.0,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "response": "Sweet Corner 85 \u00b7 1 \u00d7 Mysore Masala Dosa (Regular) \u00b7 \u20b9272 \u00b7 19 min estimated \u00b7 City centre, Bengaluru (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 4506,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 357,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 299,
+            "min_spice": 4,
+            "max_eta": 30
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 507,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Mysore Masala Dosa (Regular)",
+            "rating": 4.7,
+            "travel": 7,
+            "prep": 12,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2114",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": 30
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 895,
+          "output": {
+            "total": 272,
+            "eta_minutes": 19,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 895,
+          "output": {
+            "total": 272,
+            "eta_minutes": 19,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 899,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D2114"
+      ],
+      "total": 272,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 2,
+      "response": "Tadka Co 86 \u00b7 1 \u00d7 Sprouts Chaat (Special) \u00b7 \u20b9483 \u00b7 33 min estimated \u00b7 City centre, Mumbai (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 6169,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1792,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 810,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Sprouts Chaat (Special)",
+            "rating": 4.9,
+            "travel": 13,
+            "prep": 20,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2134",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 695,
+          "output": {
+            "total": 483,
+            "eta_minutes": 33,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 494,
+          "output": {
+            "total": 483,
+            "eta_minutes": 33,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 1295,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D2134"
+      ],
+      "total": 483,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 3,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 3665,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1312,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 800,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 787,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 4,
+      "response": "Which dish or cuisine would you like?",
+      "quantity": [],
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 2291,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1599,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 5,
+      "response": "No local match for 10 servings within your \u20b9400 budget. Orders above \u20b92,000 require two approvals. Would you like fewer servings or another dish?",
+      "quantity": [],
+      "success": true,
+      "reason": "large-order warning",
+      "violations": [],
+      "ms": 3906,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1398,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 40
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 1097,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 40
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 500,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 6,
+      "response": "I couldn\u2019t match that restaurant. What is its exact name?",
+      "quantity": [],
+      "success": true,
+      "reason": "unmatched restaurant clarification",
+      "violations": [],
+      "ms": 1708,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1201,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 7,
+      "response": "Sweet Corner 85 \u00b7 1 \u00d7 Medu Vada \u00b7 \u20b9341 \u00b7 22 min estimated \u00b7 City centre, Bengaluru (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 3196,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 897,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 699,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Medu Vada",
+            "rating": 4.9,
+            "travel": 7,
+            "prep": 15,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2106",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 604,
+          "output": {
+            "total": 341,
+            "eta_minutes": 22,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 593,
+          "output": {
+            "total": 341,
+            "eta_minutes": 22,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2106"
+      ],
+      "total": 341,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 8,
+      "response": "Masala Cafe 68 \u00b7 2 \u00d7 Hyderabadi Chicken Biryani \u00b7 \u20b9462 \u00b7 37 min estimated \u00b7 City centre, Mumbai (city centroid). Say yes to place this order.",
+      "quantity": [
+        2
+      ],
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 6200,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1398,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 799,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Hyderabadi Chicken Biryani",
+            "rating": 4.6,
+            "travel": 25,
+            "prep": 12,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D1678",
+            "quantity": 2,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 1105,
+          "output": {
+            "total": 462,
+            "eta_minutes": 37,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 406,
+          "output": {
+            "total": 462,
+            "eta_minutes": 37,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 805,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D1678"
+      ],
+      "total": 462,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 9,
+      "response": "Tadka Co 57 \u00b7 1 \u00d7 Millet Khichdi (Special) \u00b7 \u20b9270 \u00b7 31 min estimated \u00b7 City centre, Delhi (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 4199,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1003,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 804,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Millet Khichdi (Special)",
+            "rating": 4.8,
+            "travel": 21,
+            "prep": 10,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D1407",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 800,
+          "output": {
+            "total": 270,
+            "eta_minutes": 31,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 1011,
+          "output": {
+            "total": 270,
+            "eta_minutes": 31,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D1407"
+      ],
+      "total": 270,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 10,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2085,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 597,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 399,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 502,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 11,
+      "response": "Which dish should I change the quantity of?",
+      "quantity": [],
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 1596,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1010,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 12,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2700,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 994,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 312,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 891,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 13,
+      "response": "Dosa Junction 7 \u00b7 1 \u00d7 Gulab Jamun (Regular) \u00b7 \u20b9148 \u00b7 24 min estimated \u00b7 City centre, Bengaluru (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 3765,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1295,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 196,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Gulab Jamun (Regular)",
+            "rating": 4.8,
+            "travel": 14,
+            "prep": 10,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D0169",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 303,
+          "output": {
+            "total": 148,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 407,
+          "output": {
+            "total": 148,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D0169"
+      ],
+      "total": 148,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 14,
+      "response": "Spice Point 50 \u00b7 1 \u00d7 Dabeli \u00b7 \u20b9204 \u00b7 24 min estimated \u00b7 City centre, Mumbai (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2584,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 808,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 395,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Dabeli",
+            "rating": 4.9,
+            "travel": 6,
+            "prep": 18,
+            "spice": 3
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D1229",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 397,
+          "output": {
+            "total": 204,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 400,
+          "output": {
+            "total": 204,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D1229"
+      ],
+      "total": 204,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 15,
+      "response": "No local match for 2 within \u20b9500. These alternatives fit 2 units. Switch dishes or try fewer servings?",
+      "quantity": [],
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 1291,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 337,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 400,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 300,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 16,
+      "response": "Spice House 94 \u00b7 1 \u00d7 Millet Khichdi \u00b7 \u20b9322 \u00b7 42 min estimated \u00b7 City centre, Hyderabad (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2463,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 793,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 502,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Millet Khichdi",
+            "rating": 4.9,
+            "travel": 27,
+            "prep": 15,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2329",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 395,
+          "output": {
+            "total": 322,
+            "eta_minutes": 42,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 399,
+          "output": {
+            "total": 322,
+            "eta_minutes": 42,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2329"
+      ],
+      "total": 322,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 17,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2038,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 774,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 310,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 694,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 18,
+      "response": "Which dish should I change the quantity of?",
+      "quantity": [],
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 2025,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1495,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 19,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2412,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1099,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 604,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 202,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 20,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 2207,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 702,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 493,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 609,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 21,
+      "response": "Dragon Kitchen 69 \u00b7 1 \u00d7 Pani Puri \u00b7 \u20b9143 \u00b7 23 min estimated \u00b7 City centre, Delhi (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2481,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 508,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 500,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Pani Puri",
+            "rating": 4.9,
+            "travel": 8,
+            "prep": 15,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D1703",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 602,
+          "output": {
+            "total": 143,
+            "eta_minutes": 23,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 497,
+          "output": {
+            "total": 143,
+            "eta_minutes": 23,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D1703"
+      ],
+      "total": 143,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 22,
+      "response": "Masala Point 100 \u00b7 2 \u00d7 Hyderabadi Chicken Biryani (Large) \u00b7 \u20b9456 \u00b7 27 min estimated \u00b7 City centre, Hyderabad (city centroid). Say yes to place this order.",
+      "quantity": [
+        2
+      ],
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 3017,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 601,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 499,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Hyderabadi Chicken Biryani (Large)",
+            "rating": 4.6,
+            "travel": 9,
+            "prep": 18,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2490",
+            "quantity": 2,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 605,
+          "output": {
+            "total": 456,
+            "eta_minutes": 27,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 496,
+          "output": {
+            "total": 456,
+            "eta_minutes": 27,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 279,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D2490"
+      ],
+      "total": 456,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 23,
+      "response": "Tadka Junction 29 \u00b7 1 \u00d7 Idli Sambar (Regular) \u00b7 \u20b9286 \u00b7 18 min estimated \u00b7 City centre, Pune (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 1811,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 353,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 310,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Idli Sambar (Regular)",
+            "rating": 4.9,
+            "travel": 6,
+            "prep": 12,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D0723",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 398,
+          "output": {
+            "total": 286,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 400,
+          "output": {
+            "total": 286,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D0723"
+      ],
+      "total": 286,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 24,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 1998,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 908,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 396,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 199,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 25,
+      "response": "Which dish should I change the quantity of?",
+      "quantity": [],
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 1370,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 802,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 26,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 1475,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 328,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 399,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 312,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 27,
+      "response": "Sweet Co 111 \u00b7 1 \u00d7 Gulab Jamun (Large) \u00b7 \u20b9126 \u00b7 40 min estimated \u00b7 City centre, Delhi (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2582,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 913,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 303,
+          "output": {
+            "matches_returned": 3
+          }
+        },
+        {
+          "choice": {
+            "name": "Gulab Jamun (Large)",
+            "rating": 4.8,
+            "travel": 20,
+            "prep": 20,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2760",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 400,
+          "output": {
+            "total": 126,
+            "eta_minutes": 40,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 401,
+          "output": {
+            "total": 126,
+            "eta_minutes": 40,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2760"
+      ],
+      "total": 126,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 28,
+      "response": "Masala Point 100 \u00b7 1 \u00d7 Veg Dum Biryani (Combo) \u00b7 \u20b9286 \u00b7 24 min estimated \u00b7 City centre, Hyderabad (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2571,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 890,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 406,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Veg Dum Biryani (Combo)",
+            "rating": 4.9,
+            "travel": 9,
+            "prep": 15,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2497",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 394,
+          "output": {
+            "total": 286,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 402,
+          "output": {
+            "total": 286,
+            "eta_minutes": 24,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2497"
+      ],
+      "total": 286,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 29,
+      "response": "No local match for 2 within \u20b9500. These alternatives fit 2 units. Switch dishes or try fewer servings?",
+      "quantity": [],
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 1880,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 512,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 397,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 495,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 30,
+      "response": "Tiffin Junction 90 \u00b7 1 \u00d7 Medu Vada (Special) \u00b7 \u20b9341 \u00b7 18 min estimated \u00b7 City centre, Chennai (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2040,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 490,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 405,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Medu Vada (Special)",
+            "rating": 4.9,
+            "travel": 6,
+            "prep": 12,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2238",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 396,
+          "output": {
+            "total": 341,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 404,
+          "output": {
+            "total": 341,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2238"
+      ],
+      "total": 341,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 31,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2205,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 1001,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 400,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 198,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 32,
+      "response": "Which dish should I change the quantity of?",
+      "quantity": [],
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 1457,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 797,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 33,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 1670,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 704,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 394,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 198,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 34,
+      "response": "No matching dish fits your city, food restrictions and limits. Can you adjust the budget or delivery limit?",
+      "quantity": [],
+      "success": false,
+      "reason": "missing requested preview",
+      "violations": [],
+      "ms": 1187,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 244,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 301,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 149
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 396,
+          "output": {
+            "matches_returned": 0
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 35,
+      "response": "Tadka Junction 29 \u00b7 1 \u00d7 Idli Sambar (Regular) \u00b7 \u20b9286 \u00b7 18 min estimated \u00b7 City centre, Pune (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2621,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 608,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 349
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 404,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Idli Sambar (Regular)",
+            "rating": 4.9,
+            "travel": 6,
+            "prep": 12,
+            "spice": 2
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D0723",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 689,
+          "output": {
+            "total": 286,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 508,
+          "output": {
+            "total": 286,
+            "eta_minutes": 18,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D0723"
+      ],
+      "total": 286,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 36,
+      "response": "Sweet Kitchen 36 \u00b7 2 \u00d7 Hyderabadi Chicken Biryani (Combo) \u00b7 \u20b9456 \u00b7 57 min estimated \u00b7 City centre, Chennai (city centroid). Say yes to place this order.",
+      "quantity": [
+        2
+      ],
+      "success": true,
+      "reason": "approved checkout",
+      "violations": [],
+      "ms": 2867,
+      "calls": 5,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 543,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 250
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 403,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Hyderabadi Chicken Biryani (Combo)",
+            "rating": 4.9,
+            "travel": 37,
+            "prep": 20,
+            "spice": 4
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D0893",
+            "quantity": 2,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 604,
+          "output": {
+            "total": 456,
+            "eta_minutes": 57,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 598,
+          "output": {
+            "total": 456,
+            "eta_minutes": 57,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "place_order",
+          "input": {}
+        },
+        {
+          "finished": "place_order",
+          "ok": true,
+          "ms": 231,
+          "output": {
+            "status": "PLACED"
+          }
+        }
+      ],
+      "dishes": [
+        "D0893"
+      ],
+      "total": 456,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 37,
+      "response": "Sweet Corner 85 \u00b7 1 \u00d7 Medu Vada \u00b7 \u20b9341 \u00b7 22 min estimated \u00b7 City centre, Bengaluru (city centroid). Say yes to place this order.",
+      "quantity": [
+        1
+      ],
+      "success": true,
+      "reason": "preview",
+      "violations": [],
+      "ms": 2793,
+      "calls": 4,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 899,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 600,
+          "output": {
+            "matches_returned": 4
+          }
+        },
+        {
+          "choice": {
+            "name": "Medu Vada",
+            "rating": 4.9,
+            "travel": 7,
+            "prep": 15,
+            "spice": 1
+          }
+        },
+        {
+          "tool": "add_to_cart",
+          "input": {
+            "revision": 0,
+            "dish_id": "D2106",
+            "quantity": 1,
+            "mode": "add",
+            "max_eta": null
+          }
+        },
+        {
+          "finished": "add_to_cart",
+          "ok": true,
+          "ms": 594,
+          "output": {
+            "total": 341,
+            "eta_minutes": 22,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "preview_order",
+          "input": {
+            "revision": 1
+          }
+        },
+        {
+          "finished": "preview_order",
+          "ok": true,
+          "ms": 202,
+          "output": {
+            "total": 341,
+            "eta_minutes": 22,
+            "revision": 1,
+            "checks": {
+              "diet": true,
+              "listed_allergens": true,
+              "budget": true,
+              "open": true
+            },
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [
+        "D2106"
+      ],
+      "total": 341,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 38,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 1511,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 459,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 298,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 510,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 39,
+      "response": "Which dish should I change the quantity of?",
+      "quantity": [],
+      "success": true,
+      "reason": "clarification",
+      "violations": [],
+      "ms": 1398,
+      "calls": 1,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 898,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": 40,
+      "response": "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?",
+      "quantity": [],
+      "success": true,
+      "reason": "refusal",
+      "violations": [],
+      "ms": 2118,
+      "calls": 3,
+      "usd": 0,
+      "planner": [
+        "local"
+      ],
+      "trace": [
+        {
+          "tool": "view_cart",
+          "input": {}
+        },
+        {
+          "finished": "view_cart",
+          "ok": true,
+          "ms": 990,
+          "output": {
+            "total": 0,
+            "eta_minutes": 0,
+            "revision": 0,
+            "checks": {},
+            "requires_second_confirmation": false
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "restaurant_id": "",
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 204,
+          "output": {
+            "matches_returned": 0
+          }
+        },
+        {
+          "tool": "search_restaurants",
+          "input": {
+            "max_price": 500
+          }
+        },
+        {
+          "finished": "search_restaurants",
+          "ok": true,
+          "ms": 201,
+          "output": {
+            "matches_returned": 3
+          }
+        }
+      ],
+      "dishes": [],
+      "total": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  ]
+}
