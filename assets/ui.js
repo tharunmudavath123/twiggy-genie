@@ -534,6 +534,7 @@ async function refresh(next) {
     $("preview").hidden = false;
   }
   cart = next;
+  window.dispatchEvent(new Event("genie-cart"));
   const shield = $("shield");
   shield.hidden = !cart.items.length;
   shield.replaceChildren();
@@ -674,7 +675,7 @@ function setBusy(value) {
   if (value) $("status").textContent = "Updating your cart…";
   else statusLabel();
 }
-async function send(text, label = text) {
+async function send(text, label = text, session = null) {
   if (busy || !text.trim()) return;
   retire();
   planner = "Local rules";
@@ -691,15 +692,24 @@ async function send(text, label = text) {
     calls = [];
   try {
     await lines(
-      await api("chat", {
-        text,
-        approval: /^(yes|confirm|haan|ha)\b/i.test(text.trim())
-          ? lastPreview
-          : undefined,
-      }),
+      await api(
+        "chat",
+        {
+          text,
+          voice: session?.metadata,
+          approval: session
+            ? session.approval
+            : /^(yes|confirm|haan|ha)\b/i.test(text.trim())
+              ? lastPreview
+              : undefined,
+        },
+        "POST",
+        session?.signal,
+      ),
       (line) => {
         if (!line) return;
         let e = JSON.parse(line);
+        session?.event(e);
         if (e.progress) heading.textContent = e.progress;
         if (e.tool) {
           calls.push(e.tool.replaceAll("_", " "));
@@ -795,13 +805,15 @@ async function send(text, label = text) {
       ? "Yes, review again"
       : "Yes, place order";
     if (text.toLowerCase() === "clear cart") showChat(false);
-    if (speaking) {
+    if (speaking && !session) {
       speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(answer.textContent);
       utter.lang = $("lang").value;
       speechSynthesis.speak(utter);
     }
+    return { ready, answer: answer.textContent };
   } catch (e) {
+    if (session) throw e;
     error(e);
   } finally {
     setBusy(false);
@@ -834,39 +846,6 @@ $("voice").onclick = () => {
   speaking = !speaking;
   $("voice").textContent = "Read aloud · " + (speaking ? "On" : "Off");
   if (!speaking) speechSynthesis.cancel();
-};
-$("mic").onclick = () => {
-  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Rec) return error("Voice input unavailable in this browser.");
-  if (recording) {
-    recording.abort();
-    return;
-  }
-  let rec = (recording = new Rec());
-  rec.interimResults = true;
-  rec.lang = $("lang").value;
-  rec.onresult = (e) => {
-    voiceDraft = true;
-    $("input").value = Array.from(e.results, (x) => x[0].transcript).join(" ");
-    $("input").focus();
-  };
-  rec.onerror = () =>
-    error("Couldn’t capture speech. Check microphone permissions.");
-  rec.onstart = () => {
-    $("mic").classList.add("listening");
-    $("status").textContent = "Listening…";
-  };
-  rec.onend = () => {
-    recording = null;
-    $("mic").classList.remove("listening");
-    statusLabel();
-  };
-  try {
-    rec.start();
-  } catch (e) {
-    recording = null;
-    error("Microphone unavailable. Type your request instead.");
-  }
 };
 function statusLabel() {
   $("status").textContent = planner + " · Demo delivery";

@@ -225,3 +225,4 @@ __marimo__/
 # Local commerce state and downloaded fixtures
 *.db*
 data/
+speech-models/

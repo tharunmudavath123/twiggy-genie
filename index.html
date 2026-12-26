@@ -12,6 +12,8 @@
     <link rel="preload" as="image" href="/assets/hero.webp" />
     <link rel="stylesheet" href="/assets/explore.css" />
     <script defer src="/assets/explore.js"></script>
+    <link rel="stylesheet" href="/assets/voice.css" />
+    <script defer src="/assets/voice.js"></script>
   </head>
   <body>
     <svg style="display: none" aria-hidden="true">
@@ -287,7 +289,7 @@
                 type="button"
                 id="mic"
                 aria-label="Start voice input"
-                title="Speak"
+                title="Record an editable voice draft"
               >
                 <svg class="ico" aria-hidden="true"><use href="#i-mic" /></svg>
               </button>
@@ -324,6 +326,10 @@
               </button>
             </div>
             <div class="row meta">
+              <button id="talkGenie">
+                <svg class="ico" aria-hidden="true"><use href="#i-mic" /></svg
+                >Talk to Genie
+              </button>
               <select id="lang" aria-label="Speech language">
                 <option value="en-IN">English / Hinglish</option>
                 <option value="hi-IN">हिन्दी</option>
@@ -526,5 +532,115 @@
         ><button value="signup">Sign up with current preferences</button>
       </form></template
     >
+    <dialog id="studio" aria-labelledby="studioName">
+      <header class="vHead">
+        <div>
+          <span class="vMark">✦</span
+          ><strong id="studioName">Talk to Genie</strong>
+        </div>
+        <button id="vEnd" aria-label="End conversation">
+          End <span aria-hidden="true">×</span>
+        </button>
+      </header>
+      <div class="vGrid">
+        <section class="vStage">
+          <div class="vLine">
+            <select aria-label="Conversation language" id="vLang">
+              <option value="en-IN">English</option>
+              <option value="hi-IN">हिन्दी</option>
+              <option value="mix">Hinglish</option>
+              <option value="te-IN">తెలుగు / Telugu</option>
+              <option value="auto">Auto · Whisper</option>
+            </select>
+            <button id="vSettings" aria-controls="vPrefs" aria-expanded="false">
+              Voice settings
+            </button>
+          </div>
+          <div id="vPrefs" hidden>
+            <label
+              >Recognition<select id="vEngine">
+                <option value="browser">Browser speech</option>
+              </select></label
+            >
+            <label
+              >Read aloud<select id="vSpeaker">
+                <option value="">Device default</option>
+              </select></label
+            >
+            <label
+              >Speed<select id="vRate">
+                <option>0.85</option>
+                <option selected>1</option>
+                <option>1.15</option>
+                <option>1.3</option>
+              </select></label
+            >
+            <label
+              >Pause before sending<select id="vPause">
+                <option value="700">Short · 0.7s</option>
+                <option value="1300" selected>Normal · 1.3s</option>
+                <option value="2000">Long · 2s</option>
+              </select></label
+            >
+          </div>
+          <div class="vAura" aria-hidden="true">
+            <div id="vOrb">
+              <svg viewBox="0 0 100 100">
+                <path
+                  d="M24 51h52a26 26 0 0 1-52 0M30 82h40M38 14q0 16 16 16-16 0-16 16 0-16-16-16 16 0 16-16M68 23q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9"
+                />
+              </svg>
+            </div>
+          </div>
+          <canvas
+            id="vWave"
+            width="440"
+            height="60"
+            aria-hidden="true"
+          ></canvas>
+          <h2 id="vStatus" role="status">What sounds good?</h2>
+          <div id="vConsent">
+            <p id="vPrivacy"></p>
+            <button id="vGo" class="vPrimary">
+              Allow &amp; start listening
+            </button>
+          </div>
+          <p id="vHeard"></p>
+          <p id="vReply"></p>
+          <div id="vReview" hidden>
+            <input
+              id="vEdit"
+              maxlength="600"
+              aria-label="Review transcript"
+            /><button id="vSubmit">Send edited request</button>
+          </div>
+          <div class="vLine vControls">
+            <button id="vMute" hidden>Mute mic</button
+            ><button id="vSpeak" hidden>Stop speaking</button>
+            <button id="vReplay" disabled>Replay</button
+            ><button id="vText">Use text</button>
+          </div>
+          <details id="vMetrics">
+            <summary>Turn timings</summary>
+            <small id="vStats">Available after a turn</small>
+          </details>
+        </section>
+        <aside class="vPanel">
+          <div class="vLine"><strong>Your cart</strong><b id="vTotal"></b></div>
+          <progress id="vBudget" aria-label="Budget used"></progress>
+          <small id="vLeft"></small>
+          <div id="vCart"></div>
+          <div id="vGuard"></div>
+          <div id="vApproval" hidden>
+            <p id="vQuote"></p>
+            <b id="vCode"></b
+            ><button id="vYes" class="vPrimary">Confirm order</button
+            ><button id="vNo">Not yet</button>
+          </div>
+          <div id="vChoices"></div>
+          <button id="vPreview" hidden>Review my cart</button>
+        </aside>
+      </div>
+    </dialog>
   </body>
 </html>

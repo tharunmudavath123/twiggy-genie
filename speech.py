@@ -1,0 +1,266 @@
+"""Authenticated, opt-in speech adapters. No recording files or transcript logging."""
+
+import asyncio, io, json, os, re, secrets, time, wave
+import sys
+from functools import lru_cache
+from pathlib import Path
+import httpx
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+from commerce import digest
+
+router = APIRouter(prefix="/api/speech")
+MAX_BYTES = 980000
+local_lock = asyncio.Lock()
+
+
+def groq_key():
+    return os.getenv("GROQ_STT_KEY") or (
+        os.getenv("LLM_API_KEY")
+        if os.getenv("VOICE_REUSE_GROQ") == "1"
+        and os.getenv("LLM_URL", "").startswith("https://api.groq.com/")
+        else None
+    )
+
+
+@router.get("/config")
+def config():
+    return {
+        "whisper": bool(groq_key()),
+        "device_fallback": os.getenv("LOCAL_SPEECH") == "1",
+        "local": bool(
+            os.getenv("VOSK_PATH") and Path(os.environ["VOSK_PATH"]).is_dir()
+        ),
+        "tts": httpx.URL(os.environ["VOICE_TTS_URL"]).host
+        if os.getenv("VOICE_TTS_URL", "").startswith("https://")
+        and os.getenv("VOICE_TTS_KEY")
+        else None,
+    }
+
+
+@lru_cache(1)
+def model():
+    from vosk import Model, SetLogLevel
+
+    SetLogLevel(-1)
+    return Model(os.environ["VOSK_PATH"])
+
+
+def local_decode(raw):
+    from vosk import KaldiRecognizer
+
+    rec = KaldiRecognizer(model(), 16000)
+    rec.SetWords(True)
+    rec.AcceptWaveform(raw)
+    data = json.loads(rec.FinalResult())
+    return {
+        "text": data["text"],
+        "confidence": min((w["conf"] for w in data.get("result", [])), default=None),
+        "language": "en",
+        "source": "local",
+    }
+
+
+def failure(err):
+    status = err.response.status_code if isinstance(err, httpx.HTTPStatusError) else 503
+    if status == 429:
+        return HTTPException(
+            429, "Speech service is busy. Retry later or switch to browser speech."
+        )
+    if isinstance(err, httpx.TimeoutException):
+        return HTTPException(
+            504, "Speech service timed out. Retry or type your request."
+        )
+    return HTTPException(503, "Speech service unavailable. Try browser speech or text.")
+
+
+@router.post("/transcribe")
+async def transcribe(request: Request, engine: str, lang: str = "auto"):
+    if (
+        engine not in ("local", "whisper")
+        or request.headers.get("x-voice-consent") != engine
+    ):
+        raise HTTPException(403, "Choose an audio provider and give consent first.")
+    if lang not in ("en", "hi", "te", "auto") or (
+        engine == "local" and lang not in ("en", "auto")
+    ):
+        raise HTTPException(
+            422, "Language unsupported. Choose another speech provider."
+        )
+    if not config()[engine]:
+        raise HTTPException(503, "Selected speech provider is not configured.")
+    buf = bytearray()
+    async for chunk in request.stream():
+        if len(buf) + len(chunk) > MAX_BYTES:
+            raise HTTPException(413, "Please use a shorter request.")
+        buf.extend(chunk)
+    try:
+        with wave.open(io.BytesIO(buf)) as f:
+            if (f.getnchannels(), f.getsampwidth(), f.getframerate()) != (
+                1,
+                2,
+                16000,
+            ) or not 1600 <= f.getnframes() <= 480000:
+                raise ValueError()
+            pcm = f.readframes(f.getnframes())
+            if len(pcm) != 2 * f.getnframes():
+                raise ValueError()
+    except (EOFError, ValueError, wave.Error, OverflowError):
+        raise HTTPException(422, "No usable recording. Speak again or use text.")
+    if engine == "local":
+        if local_lock.locked():
+            raise HTTPException(429, "Transcription busy. Please retry.")
+        async with local_lock:
+            try:
+                return await asyncio.to_thread(local_decode, pcm)
+            except (ImportError, RuntimeError, OSError):
+                raise HTTPException(503, "English speech recognition is unavailable.")
+    fields = {
+        "model": os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo"),
+        "response_format": "verbose_json",
+    }
+    if lang != "auto":
+        fields["language"] = lang
+    try:
+        async with httpx.AsyncClient(timeout=12) as c:
+            r = await c.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": "Bearer " + groq_key()},
+                data=fields,
+                files={"file": ("speech.wav", bytes(buf), "audio/wav")},
+            )
+            data = r.raise_for_status().json()
+        # Segment log probabilities cannot authorize an order.
+        return {
+            "text": data["text"],
+            "language": data.get("language"),
+            "confidence": None,
+            "source": "whisper",
+        }
+    except (httpx.HTTPError, ValueError, KeyError) as e:
+        raise failure(e)
+
+
+class Narration(BaseModel):
+    language: str = Field(default="en", pattern="^(en|hi|te)$")
+    text: str = Field(min_length=1, max_length=1200)
+
+
+synthesis_lock = asyncio.Lock()
+
+
+@router.post("/offline")
+async def offline(request: Request, body: Narration):
+    if (
+        not config()["device_fallback"]
+        or request.headers.get("x-voice-consent") != "offline"
+    ):
+        raise HTTPException(403, "Server speech disabled or missing consent.")
+    if synthesis_lock.locked():
+        raise HTTPException(429, "Speech server busy.")
+    async with synthesis_lock:
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable,
+            str(Path(__file__).with_name("local_speech.py")),
+            body.language,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        try:
+            audio, _ = await asyncio.wait_for(proc.communicate(body.text.encode()), 6)
+        except asyncio.TimeoutError:
+            raise HTTPException(504, "Audio timed out.")
+        finally:
+            if proc.returncode is None:
+                proc.kill()
+                await proc.wait()
+    if proc.returncode or not audio:
+        raise HTTPException(503, "Voice unavailable.")
+    return Response(
+        audio, media_type="audio/wav", headers={"Cache-Control": "no-store"}
+    )
+
+
+@router.post("/speak")
+async def speak(request: Request, body: Narration):
+    if not config()["tts"] or request.headers.get("x-voice-consent") != "tts":
+        raise HTTPException(403, "Speech provider disabled or missing consent.")
+    try:
+        async with httpx.AsyncClient(timeout=12) as c:
+            r = await c.post(
+                os.environ["VOICE_TTS_URL"],
+                headers={"Authorization": "Bearer " + os.environ["VOICE_TTS_KEY"]},
+                json={
+                    "model": os.environ["VOICE_TTS_MODEL"],
+                    "voice": os.environ["VOICE_TTS_NAME"],
+                    "input": body.text,
+                    "response_format": "mp3",
+                },
+            )
+            r.raise_for_status()
+            return Response(
+                r.content,
+                media_type="audio/mpeg",
+                headers={"Cache-Control": "no-store"},
+            )
+    except (httpx.HTTPError, KeyError) as e:
+        raise failure(e)
+
+
+class VoiceTurn(BaseModel):
+    turn: str = Field(min_length=8, max_length=80)
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    final: bool = False
+    source: str = Field(pattern="^(browser|whisper|local|button)$")
+    awaiting: bool = False
+
+
+def voice_command(msg, state):
+    v = msg.voice
+    if not v:
+        return msg.text
+    if not v.final:
+        raise ValueError("Please finish speaking first.")
+    past = state.setdefault("_turns", [])
+    if v.turn in past:
+        raise ValueError("Already received that turn. Check your cart.")
+    past.append(v.turn)
+    del past[:-64]
+    t = msg.text.lower().strip().strip(" !?.।")
+    ticket = state.get("ticket") or {}
+    code = state.get("_challenge")
+    # Never reinterpret ordinary voice transcripts as text-channel approval.
+    spoken = bool(code and t in (f"confirm {code}", f"पुष्टि {code}", f"ఖరారు {code}"))
+    if spoken or v.source == "button":
+        if not (
+            ticket
+            and v.awaiting
+            and msg.approval == digest(ticket["confirmation_id"])
+            and ticket["expires_at"] > time.time()
+        ):
+            raise ValueError(
+                "That preview is no longer current. Review your cart again."
+            )
+        if (v.source == "button" and t == "yes") or (
+            spoken and v.source == "browser" and (v.confidence or 0) >= 0.93
+        ):
+            return "yes"
+        raise ValueError("Please use the visible approval button.")
+    if re.match(
+        r"^(?:yes|haan|han|ha|confirm|maybe|wait|cancel that|not yet|हाँ|हां|పుష్టి|అవును|ఖరారు|place it|okay|ok)\b",
+        t,
+    ) or t.startswith("पुष्टि"):
+        state.pop("ticket", None)
+        return "wait"
+    if v.confidence is not None and v.confidence < 0.65:
+        raise ValueError("I’m unsure what you said. Please repeat or type the request.")
+    return msg.text
+
+
+def challenge(state):
+    if not state.get("ticket"):
+        state.pop("_challenge", None)
+        return None
+    state["_challenge"] = str(1000 + secrets.randbelow(9000))
+    return state["_challenge"]

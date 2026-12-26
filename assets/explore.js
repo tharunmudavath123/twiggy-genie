@@ -1,7 +1,6 @@
 let feed,
   taste,
   voiceDraft = false,
-  recording = null,
   searchSerial = 0;
 const lazy = new IntersectionObserver(
   (entries) => {

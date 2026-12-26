@@ -48,7 +48,19 @@ def compare(t, state):
         else:
             return
         state["focus"] = x
-        return f"{label} · Option {choices.index(x) + 1} · {describe(x)}"
+        field = {
+            "Lowest price": "price",
+            "Fastest": "eta_minutes",
+            "Highest rating": "rating",
+        }[label]
+        ties = [
+            f"Option {i} · {describe(d)}"
+            for i, d in enumerate(choices, 1)
+            if d[field] == x[field]
+        ]
+        if len(ties) > 1:
+            label += " (tie)"
+        return label + " · " + " / ".join(ties)
 
 
 def number(text):
@@ -66,6 +78,31 @@ def summary(cart):
 
 async def respond(message, call, state, emit):
     t = message.lower().strip().strip("!.? ")
+    t = t.rstrip("।").replace("’", "'").replace("i'm allergic", "i am allergic")
+    t = re.sub(r"\b(?:isme|inme|in mein|among them|of those)\s+", "", t)
+    t = re.sub(r"^(?:please |can you |could you |genie )+", "", t)
+    t = re.sub(r"\b(telugu|anna|bhai)\s+", "", t)
+    t = t.replace("do logon ke liye", "for two").replace("do log ke liye", "for two")
+    t = (
+        t.replace("दिखाओ", "show")
+        .replace("చూపించు", "show")
+        .replace("तीखा", "spicy")
+        .replace("शाकाहारी", "veg")
+        .replace("కారం", "spicy")
+        .replace("कौन सा सबसे सस्ता है", "cheapest")
+    )
+    t = re.sub(r"(\d+)\s*(?:रुपये|रुपए|రూపాయలు)?\s*(?:से कम|లోపు|के अंदर)", r"under \1", t)
+    t = re.sub(r"^(?:find(?! a )|show me|suggest me)\b", "show", t)
+    t = (
+        re.sub(r"\b(veg|vegetarian) food kavali", r"\1 food show", t)
+        if "spicy" not in t
+        else t
+    )
+    t = re.sub(
+        r"\b(?:add|choose) (?:the )?(first|second|third) (?:dish|option|one)$",
+        r"add \1",
+        t,
+    )
     t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
     t = re.sub(r"₹?\s*(\d+)\s*(?:lopala|se kam)", r" under \1", t)
     t = (
@@ -74,6 +111,21 @@ async def respond(message, call, state, emit):
         .replace("mera usual", "my usual")
     )
     t = {
+        "fast ga vachedi edi": "fastest",
+        "fast ga vacchedi edi": "fastest",
+        "fastest one": "fastest",
+        "wahi add karo": "add it",
+        "adi cart lo add cheyyi": "add it",
+        "add that": "add it",
+        "add that dish": "add it",
+        "rendu add cheyyi": "add two of that",
+        "inka order cheyyaku": "don't order yet",
+        "ek item hata do": "remove one unit",
+        "show my cart": "view cart",
+        "show me my cart": "view cart",
+        "सबसे तेज कौन सा है": "fastest",
+        "वही जोड़ो": "add it",
+        "అదే జోడించు": "add it",
         "sabse sasta kaunsa hai": "cheapest",
         "sabse sasta": "cheapest",
         "सबसे सस्ता कौन सा है": "cheapest",
@@ -138,6 +190,11 @@ async def respond(message, call, state, emit):
         "order mat karo",
     ):
         return "Nothing ordered. Your cart is unchanged. Review it again when ready."
+    if re.match(
+        r"^(?:haan|yes|confirm|ha)[, ]+.*(?:lekin|but|change|remove|except|wait|nahi|mat karo|instead)",
+        t,
+    ) or t in ("maybe", "cancel that"):
+        return "No order placed. What would you like to change?"
     answer = compare(t, state)
     if answer:
         return answer
@@ -200,7 +257,9 @@ async def respond(message, call, state, emit):
         if pending["requires_second_confirmation"]:
             return await preview(pending, pending["confirmation_id"])
         o = await call("place_order", confirmation_id=pending["confirmation_id"])
+        turns = state.get("_turns", [])
         state.clear()
+        state["_turns"] = turns
         state["selected"] = o["cart"]["items"]
         return "Order placed · " + o["order_id"] + " · " + summary(o["cart"])
     if t in ("no", "nahi", "stop"):
@@ -218,7 +277,31 @@ async def respond(message, call, state, emit):
             o = await call("cancel_order", order_id=o["order_id"])
         return o["order_id"] + " · " + o["status"]
     cart = await call("view_cart")
+    state["selected"] = cart["items"] or state.get("selected", [])
     state["budget"] = min(cart["budget"], state.get("cap", 100000))
+    if t in (
+        "keep the same budget",
+        "same budget",
+        "what is my remaining budget",
+        "what's my remaining budget",
+        "how much is left",
+        "remaining budget",
+    ):
+        return f"Your limit is ₹{state['budget']}. ₹{max(0, state['budget'] - cart['total'])} left after the current cart."
+    if t in (
+        "how long will it take",
+        "how long",
+        "what's the eta",
+        "when will it arrive",
+    ):
+        eta = cart["eta_minutes"] or (state.get("focus") or {}).get("eta_minutes")
+        if eta:
+            return f"About {eta} minutes including preparation and travel."
+        if state.get("options"):
+            return " / ".join(
+                f"{x['name']} · {x['eta_minutes']} min" for x in state["options"]
+            )
+        return "Which dish would you like a delivery estimate for?"
     if (
         "combo" in t
         or "meal plan" in t
@@ -278,8 +361,35 @@ async def respond(message, call, state, emit):
         )
         return await preview(result)
 
+    if t in (
+        "remove one unit",
+        "remove the previous item",
+        "remove previous item",
+        "remove the second item",
+        "remove second item",
+        "remove the first item",
+        "remove the last item",
+    ):
+        index = 1 if "second" in t else 0 if "first" in t else -1
+        if not lines or index >= len(lines):
+            return "That item is not in your cart."
+        target = lines[index]
+        if "previous" in t and state.get("focus"):
+            target = next((x for x in lines if x["id"] == state["focus"]["id"]), target)
+        return await edit(
+            dish_id=target["id"],
+            mode="set",
+            quantity=target["quantity"] - 1 if t == "remove one unit" else 0,
+        )
+    if t == "add two of that":
+        x = state.get("focus") or (lines[0] if len(lines) == 1 else None)
+        if not x:
+            return "Which dish should I add two of?"
+        return await edit(dish_id=x["id"], quantity=2)
     if t in ("clear", "clear cart", "empty cart"):
+        turns = state.get("_turns", [])
         state.clear()
+        state["_turns"] = turns
         return await edit(mode="clear", dish_id="")
     quantity_edit = re.fullmatch(r"set (d[0-9]{4}) (\d{1,2})", t)
     if quantity_edit:
@@ -336,10 +446,12 @@ async def respond(message, call, state, emit):
             if emit:
                 await emit({"options": [x]})
             return f"{x['name']} · ₹{x['price']} · ★ {x['rating']}. Add this dish?"
-        return await edit(dish_id=x["id"])
+        return await edit(dish_id=x["id"], quantity=state.get("option_units", 1))
     if t in ("add this", "add this one", "add that one", "add it"):
         if state.get("focus"):
-            return await edit(dish_id=state["focus"]["id"])
+            return await edit(
+                dish_id=state["focus"]["id"], quantity=state.get("option_units", 1)
+            )
         if len(state.get("options", [])) != 1:
             return "Which option should I add?"
         return await edit(dish_id=state["options"][0]["id"])
@@ -583,6 +695,15 @@ async def respond(message, call, state, emit):
         state["cap"] = min(state.get("cap", 100000), plan.cap)
     cap = min(cart["budget"], state.get("cap", 100000))
     state["filters"] = filters
+    if re.fullmatch(r"(?:i am )?allergic to [a-z ]+", t) and filters.get(
+        "exclude_allergens"
+    ):
+        return (
+            "I’ll exclude "
+            + ", ".join(filters["exclude_allergens"])
+            + " in this conversation. Kitchen cross-contact is unknown. What would you like?"
+        )
+
     cuisine = next(
         (
             x
@@ -701,6 +822,7 @@ async def respond(message, call, state, emit):
     if elsewhere and state.get("search"):
         query, cuisine = state["search"]
     state["budget"] = cap
+    state["option_units"] = n
     state["search"] = (query, cuisine)
     excluded = (
         {x["restaurant_id"] for x in (lines or state.get("options", [])[:1])}
@@ -787,6 +909,7 @@ async def respond(message, call, state, emit):
         )
         if emit:
             await emit({"options": state["options"]})
+        state["option_units"] = n
         return "Here are eligible options. Your cart is unchanged. Which dish would you like?"
     x = hits[0]
     state["options"] = hits[:3]

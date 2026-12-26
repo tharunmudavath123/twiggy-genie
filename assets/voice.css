@@ -1,0 +1,351 @@
+#talkGenie,
+#studio .vPrimary {
+  background: #bd3908;
+  color: white;
+  font-weight: 750;
+  border: 0;
+  border-radius: 30px;
+  padding: 11px 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 4px 12px #e84b1622;
+}
+#talkGenie {
+  background: linear-gradient(115deg, #b93506, #d7470a);
+  font-size: 14px;
+}
+#talkGenie:hover,
+#studio .vPrimary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+.footer .meta {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+#studio {
+  width: min(920px, 96vw);
+  max-width: 96vw;
+  padding: 0;
+  max-height: 94dvh;
+  border: none;
+  border-radius: 29px;
+  color: #282329;
+  background: #fff;
+  box-shadow: 0 20px 90px #26181055;
+  overscroll-behavior: contain;
+}
+#studio::backdrop {
+  background: #24183377;
+  backdrop-filter: blur(8px);
+}
+body:has(#studio[open]) {
+  overflow: hidden;
+}
+#studio [hidden] {
+  display: none !important;
+}
+#studio :is(button, select, input) {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 44px;
+  border-radius: 22px;
+  border: 1px solid #e8dfdb;
+  background: white;
+  padding: 9px 14px;
+  max-width: 100%;
+  color: #382e38;
+}
+#studio button:hover:not(.vPrimary) {
+  background: #fff4ec;
+}
+#studio button:disabled {
+  opacity: 0.55;
+}
+#studio .vPrimary {
+  background: #c03d07;
+  color: white;
+  width: 100%;
+  border: 0;
+  font-size: 15px;
+}
+.vHead,
+.vHead div,
+.vLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#studio .vHead {
+  background: white;
+  padding: 14px 22px;
+  border-bottom: 1px solid #efeae7;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.vMark {
+  background: #ff5e17;
+  border-radius: 14px;
+  color: white;
+  padding: 6px 10px;
+  font-size: 20px;
+}
+.vHead strong {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+#studio #vEnd {
+  color: #ac3011;
+  background: #fff4ed;
+  border: 0;
+}
+#vEnd span {
+  margin-left: 6px;
+  font-size: 18px;
+}
+.vGrid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+}
+.vStage {
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 28% 30%, #ffead7, transparent 55%),
+    radial-gradient(ellipse at 82% 42%, #efe8ff, transparent 55%), #fffcf9;
+  padding: 22px;
+  min-width: 0;
+}
+.vPanel {
+  padding: 28px 23px;
+  border-left: 1px solid #efeae7;
+  min-width: 0;
+}
+#vPrefs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  padding-top: 14px;
+}
+#vPrefs label {
+  min-width: 0;
+  font-size: 12px;
+  text-align: left;
+  display: grid;
+  gap: 4px;
+}
+.vAura {
+  height: 188px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+#vOrb {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 31% 22%, #ffe4af 0, transparent 35%),
+    radial-gradient(circle at 23% 64%, #ff6716 7%, transparent 65%),
+    linear-gradient(140deg, #ff9929 5%, #fc5b32 52%, #9654e9 86%);
+  box-shadow:
+    0 0 0 10px #ff97631c,
+    0 0 0 24px #ad7be710,
+    0 18px 42px #aa57903b,
+    inset 2px 3px 9px #fff9;
+  display: grid;
+  place-items: center;
+  transform: scale(var(--level, 1));
+  transition: transform 0.08s;
+}
+#vOrb svg {
+  width: 68%;
+  stroke: white;
+  stroke-width: 3;
+  stroke-linecap: round;
+  fill: #fff;
+}
+#vWave {
+  width: min(220px, 80%);
+  height: 30px;
+}
+#vStatus {
+  font-size: clamp(20px, 3vw, 27px);
+  line-height: 1.25;
+  letter-spacing: -1px;
+  margin: 10px 0;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+#studio[data-state="ERROR"] #vStatus {
+  color: #9f3717;
+  font-size: 18px;
+  letter-spacing: 0;
+}
+#studio p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 10px auto;
+}
+#studio #vPrivacy {
+  font-size: 13px;
+  color: #635963;
+}
+#vConsent {
+  max-width: 390px;
+  margin: auto;
+}
+#vHeard {
+  color: #6e4aa1;
+  font-weight: 650;
+}
+#vReply {
+  max-width: 420px;
+}
+.vControls {
+  justify-content: center;
+  margin: 20px auto 10px;
+  gap: 6px;
+}
+#vMetrics {
+  font-size: 12px;
+  color: #645674;
+}
+#vMetrics summary {
+  cursor: pointer;
+  padding: 7px;
+}
+#vBudget {
+  width: 100%;
+  height: 9px;
+  accent-color: #ce470f;
+  margin: 14px 0 5px;
+}
+#studio small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #635963;
+}
+#vGuard {
+  border-radius: 14px;
+  background: #eff9f3;
+  color: #1f6347;
+  padding: 13px;
+  font-size: 12px;
+  margin: 15px 0;
+  line-height: 1.6;
+}
+#studio .vFood {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 9px 0;
+  width: 100%;
+  text-align: left;
+  border-radius: 15px;
+  padding: 9px;
+  line-height: 1.35;
+  font-size: 13px;
+}
+#studio .vFood .photo {
+  flex: none;
+  width: 53px;
+  height: 53px;
+  border-radius: 12px;
+}
+#vApproval {
+  border-radius: 18px;
+  background: #fff5e8;
+  padding: 15px;
+}
+#vApproval button,
+#vReview button,
+#vPreview {
+  margin-top: 8px;
+  width: 100%;
+}
+#vCode {
+  font-size: 13px;
+  color: #913604;
+}
+#vEdit {
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #studio[data-state="SPEAKING"] #vOrb {
+    animation: respond 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes respond {
+    to {
+      transform: scale(1.06) rotate(4deg);
+      filter: hue-rotate(-14deg);
+    }
+  }
+}
+@media (max-width: 700px) {
+  .vGrid {
+    display: block;
+  }
+  .vStage,
+  .vPanel {
+    padding: 14px;
+  }
+  .vAura {
+    height: 124px;
+  }
+  #vOrb {
+    width: 88px;
+    height: 88px;
+  }
+  #studio .vHead {
+    padding: 9px 14px;
+  }
+  .vLine {
+    gap: 5px;
+  }
+  #studio :is(button, select) {
+    padding: 8px 10px;
+  }
+  .vControls {
+    margin: 9px 0 3px;
+  }
+  #vMetrics {
+    margin: 0;
+  }
+  #studio {
+    max-height: 96dvh;
+  }
+  #talkGenie {
+    order: -1;
+  }
+  .footer .meta {
+    justify-content: center;
+  }
+  #talkGenie .ico {
+    width: 17px;
+  }
+}
+.desk:not(.active) .footer .row.meta {
+  display: flex !important;
+  justify-content: flex-start;
+  margin-top: 15px;
+}
+.desk:not(.active) .meta > :not(#talkGenie) {
+  display: none;
+}
+#studio:not([open]) {
+  display: none;
+}
+#studio .vPanel {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}

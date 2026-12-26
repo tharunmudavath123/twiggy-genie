@@ -37,8 +37,9 @@ with sync_playwright() as runtime:
         page.close()
     # Browser API adapters only. No microphone, speech service or audio hardware required.
     page = browser.new_page()
-    page.add_init_script("""window.SpeechRecognition=class {
-      start(){window.capturedLang=this.lang;this.onstart();this.onresult({results:[[{transcript:"Show veg options"}]]});this.onend()}
+    page.add_init_script("""navigator.mediaDevices.getUserMedia=async()=>new AudioContext().createMediaStreamDestination().stream;
+    window.SpeechRecognition=class {
+      start(){window.capturedLang=this.lang;this.onstart();this.onresult({results:[Object.assign([{transcript:"Show veg options",confidence:.99}],{isFinal:true})]});this.onend?.()}
     };
     Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},speak(x){window.readBack=x.text}}});
     window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
@@ -49,6 +50,8 @@ with sync_playwright() as runtime:
     page.select_option("#lang", "te-IN")
     page.click("#voice")
     page.click("#mic")
+    page.click("#vGo")
+    page.wait_for_selector("#studio", state="hidden")
     assert page.input_value("#input") == "Show veg options"
     assert page.evaluate("window.capturedLang") == "te-IN"
     page.press("#input", "Enter")

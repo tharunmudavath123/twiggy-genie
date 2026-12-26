@@ -20,6 +20,13 @@ from mcp.client.streamable_http import streamable_http_client
 from pydantic import BaseModel, Field
 
 from agent import respond
+from speech import (
+    router as speech_router,
+    VoiceTurn,
+    voice_command,
+    challenge,
+    MAX_BYTES,
+)
 from storage import pool
 from commerce import STEP
 from commerce import Profile, account, db, digest, mcp, nonce, track_order, uid
@@ -184,7 +191,11 @@ async def commerce_api(name: str, args: dict):
         )
 
 
+app.include_router(speech_router)
+
+
 class Message(BaseModel):
+    voice: VoiceTurn | None = None
     approval: str | None = Field(None, max_length=64)
     text: str = Field(min_length=1, max_length=600)
 
@@ -213,6 +224,15 @@ async def chat(msg: Message, request: Request):
 
                     async def call(name, **args):
                         nonlocal calls, session
+                        if (
+                            msg.voice
+                            and (
+                                name == "place_order"
+                                or args.get("previous_confirmation_id")
+                            )
+                            and not voice_authorized
+                        ):
+                            raise ValueError("Use the current preview to approve.")
                         if session is None:
                             client = await stack.enter_async_context(
                                 httpx.AsyncClient(
@@ -289,7 +309,20 @@ async def chat(msg: Message, request: Request):
                             raise ValueError(
                                 "This approval is outdated. Review your cart again."
                             )
-                        reply = await respond(msg.text, call, state, queue.put)
+                        command = voice_command(msg, state)
+                        voice_authorized = bool(
+                            msg.voice
+                            and command == "yes"
+                            and msg.voice.awaiting
+                            and msg.approval
+                            and (
+                                msg.voice.source == "button"
+                                or msg.text.lower()
+                                .strip()
+                                .startswith(("confirm ", "पुष्टि ", "ఖరారు "))
+                            )
+                        )
+                        reply = await respond(command, call, state, queue.put)
                     except ValueError as e:
                         reply = str(e)
                 with db() as c:
@@ -311,6 +344,7 @@ async def chat(msg: Message, request: Request):
                         if ticket
                         else None,
                         "text": reply,
+                        "challenge": challenge(state) if msg.voice else None,
                         "approval": digest(ticket["confirmation_id"])
                         if ticket
                         else None,
@@ -456,6 +490,9 @@ windows = defaultdict(deque)
 def limited(scope):
     path = scope["path"]
     if path not in (
+        "/api/speech/transcribe",
+        "/api/speech/speak",
+        "/api/speech/offline",
         "/api/login",
         "/api/signup",
         "/api/eval/token",
@@ -491,7 +528,12 @@ class Auth:
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":
             length = Request(scope).headers.get("content-length", "0")
-            if not length.isdigit() or len(length) > 10 or int(length) > 65536:
+            if (
+                not length.isdigit()
+                or len(length) > 10
+                or int(length)
+                > (MAX_BYTES if scope["path"] == "/api/speech/transcribe" else 65536)
+            ):
                 return await JSONResponse({"code": "BODY_TOO_LARGE"}, 413)(
                     scope, receive, send
                 )
