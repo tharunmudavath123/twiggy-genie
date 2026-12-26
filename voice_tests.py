@@ -218,3 +218,35 @@ class Voice(unittest.TestCase):
         self.assertEqual(
             self.say("Rendu add cheyyi.")["summary"]["items"][0]["quantity"], 2
         )
+
+    def test_cpu_english_is_opt_in(self):
+        import speech
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as root:
+            location = Path(root) / "legacy"
+            location.mkdir()
+            with patch.dict(os.environ, VOSK_PATH=str(location), LOCAL_WHISPER_PATH=""):
+                self.assertIsNone(speech.cpu_weights())
+                weights = Path(root) / "ggml-base.en-q5_1.bin"
+                weights.touch()
+                self.assertEqual(speech.cpu_weights(), weights)
+                self.assertEqual(speech.config()["local_model"], "Whisper base.en")
+                with patch.dict(os.environ, LOCAL_WHISPER_PATH=root):
+                    self.assertIsNone(speech.cpu_weights())
+
+    def test_cpu_transcript_has_no_approval_confidence(self):
+        import speech
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+
+        with patch("speech.cpu_weights", return_value=True), patch("speech.model") as model:
+            array_lib = MagicMock()
+            array_lib.abs.return_value = 0.1
+            array_lib.argmax.return_value = 0
+            with patch.dict(sys.modules, numpy=array_lib):
+                model.return_value.transcribe.return_value = [SimpleNamespace(text="confirm 1234")]
+                result = speech.local_decode(bytes(16000))
+                self.assertTrue(result["review"])
+                self.assertIsNone(result["confidence"])
+                self.assertEqual(result["source"], "local")

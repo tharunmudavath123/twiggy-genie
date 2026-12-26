@@ -258,7 +258,9 @@
     const label = {
       browser:
         "Browser recognition may send audio to your browser’s speech service.",
-      local: "Your audio goes to Twiggy’s English recognizer on this server.",
+      local: settings.local_model
+        ? "Twiggy runs English Whisper on its server. Check the transcript before sending."
+        : "Your audio goes to Twiggy’s English recognizer on this server.",
       whisper:
         "Your audio goes through Twiggy to Groq Whisper for transcription.",
     }[engine()];
@@ -269,7 +271,9 @@
       " Twiggy does not save audio. If interruption is enabled, your microphone also measures volume locally during replies. " +
       (draft
         ? "Hands-free sends final speech to chat and saves chat history. Dictation creates an editable draft."
-        : "Final speech sends automatically to chat. Chat history is saved. ") +
+        : engine() === "local" && settings.local_model
+          ? "Only reviewed requests are sent to chat. "
+          : "Final speech sends automatically to chat. Chat history is saved. ") +
       ($("vSpeaker").value === "offline"
         ? "Twiggy’s server will read replies using a basic synthesized voice."
         : $("vSpeaker").value === "external"
@@ -335,7 +339,7 @@
         if (!ui.open || sessionId !== id) return;
         settings = conf;
         if (conf.local)
-          $("vEngine").add(new Option("Twiggy · English", "local"));
+          $("vEngine").add(new Option(conf.local_model || "Twiggy · English", "local"));
         if (conf.whisper) {
           $("vEngine").add(new Option("Groq Whisper", "whisper"));
           $("vLang").querySelector("[value=auto]").disabled = false;
@@ -526,8 +530,8 @@
         stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
+            noiseSuppression: engine() === "browser",
+            autoGainControl: engine() === "browser",
             channelCount: 1,
           },
         });
@@ -590,7 +594,7 @@
         this.blocks.push(frame.slice());
         if (
           !this.detected &&
-          this.blocks.length * frame.length > this.ctx.sampleRate * 0.55
+          this.blocks.length * frame.length > this.ctx.sampleRate * 0.85
         )
           this.blocks.shift();
       }

@@ -16,6 +16,14 @@ MAX_BYTES = 980000
 local_lock = asyncio.Lock()
 
 
+def cpu_weights():
+    root = os.getenv("VOSK_PATH")
+    if not root or os.getenv("LOCAL_WHISPER_PATH"):
+        return None
+    path = Path(root).parent / "ggml-base.en-q5_1.bin"
+    return path if path.is_file() else None
+
+
 def groq_key():
     return os.getenv("GROQ_STT_KEY") or (
         os.getenv("LLM_API_KEY")
@@ -29,6 +37,7 @@ def groq_key():
 def config():
     return {
         "whisper": bool(groq_key()),
+        "local_model": "Whisper base.en" if cpu_weights() else None,
         "device_fallback": os.getenv("LOCAL_SPEECH") == "1",
         "local": bool(
             any(
@@ -75,6 +84,14 @@ def _model():
             cpu_threads=2,
             local_files_only=True,
         )
+    if weights := cpu_weights():
+        from pywhispercpp.model import Model as WhisperCPU
+
+        return WhisperCPU(
+            str(weights), n_threads=2, language="en", print_progress=False,
+            print_realtime=False, no_context=True, temperature_inc=0.0,
+            initial_prompt="Indian menu: masala dosa, Mysore masala dosa, paneer, idli, biryani, rupees.",
+        )
     from vosk import Model, SetLogLevel
 
     SetLogLevel(-1)
@@ -102,6 +119,21 @@ def local_decode(raw):
             source="local",
             review=True,
         )
+    if cpu_weights():
+        import numpy as np
+
+        audio = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768
+        # Use a shorter encoder window for commands. Leave enough room for
+        # the entire clip including padding, even on a slow speaker's turn.
+        # Normalize the leading silence without cutting soft speech.
+        start = int(np.argmax(np.abs(audio) > 0.0005))
+        samples = np.pad(audio[max(0, start - 4800):], (max(0, 4800 - start), 8000))
+        window = min(1500, max(512, (len(samples) + 319) // 320 + 30))
+        segments = model().transcribe(samples, audio_ctx=window)
+        transcript = " ".join(segment.text.strip() for segment in segments).strip()
+        # Whisper scores are not calibrated. A user must review these turns.
+        return dict(text=transcript, confidence=None, language="en",
+                    source="local", review=True)
     from vosk import KaldiRecognizer
 
     rec = KaldiRecognizer(model(), 16000)
