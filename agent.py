@@ -76,7 +76,7 @@ def summary(cart):
     )
 
 
-async def respond(message, call, state, emit):
+async def respond(message, call, state, emit, *, voice=False):
     t = message.lower().strip().strip("!.? ")
     t = t.rstrip("।").replace("’", "'").replace("i'm allergic", "i am allergic")
     t = re.sub(r"\b(?:isme|inme|in mein|among them|of those)\s+", "", t)
@@ -151,6 +151,11 @@ async def respond(message, call, state, emit):
             t,
         )
     )
+    # Unclear speech should return choices, never an implicit cart addition.
+    if voice and not re.search(
+        r"\b(add|replace|swap|order|karo|cheyyi|जोड़ो|జోడించు)\b", t
+    ):
+        browse = True
     automatic = bool(
         re.search(
             r"decide for me|surprise|choose something|choose for me|i.m hungry|i.m tired",

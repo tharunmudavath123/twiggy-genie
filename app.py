@@ -322,7 +322,9 @@ async def chat(msg: Message, request: Request):
                                 .startswith(("confirm ", "पुष्टि ", "ఖరారు "))
                             )
                         )
-                        reply = await respond(command, call, state, queue.put)
+                        reply = await respond(
+                            command, call, state, queue.put, voice=bool(msg.voice)
+                        )
                     except ValueError as e:
                         reply = str(e)
                 with db() as c:
