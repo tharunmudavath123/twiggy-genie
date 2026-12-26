@@ -1,5 +1,13 @@
 # Talk to Genie · 26 December 2026
 
+## Hands-free preview
+
+Open [the preview](https://twiggy-genie-voice-upgrade.onrender.com/), choose Talk to Genie or use the composer microphone and choose Start hands-free conversation. Choose browser recognition for English, Hinglish, Telugu or Hindi where supported. Enable “Stop replies when I speak” before starting for local volume-based interruption, preferably with headphones. The interruption detector cannot recover speech that started during playback. Repeat the full instruction after listening resumes.
+
+Try “Show dosa under 300”, “Repeat that”, “Masala Dosa”, “Second one”, then “Make it two”. A spoken “yes” alone never completes checkout. Listen to the complete review and follow the current approval instructions. Say “stop listening” to pause, or End to release the microphone and close the session.
+
+The browser gets two silent restarts. A partial browser result goes to review with one spoken retry where appropriate. Editing the text cancels the retry. The default silence interval is 700 ms, reduced to 420 ms for short navigation and selection commands. Increase the pause in settings if you speak slowly. No new external speech provider is enabled. Browser recognition and playback are separate, so this is turn-based and does not provide simultaneous speech understanding during playback.
+
 See [the current selection report and demo](VOICE_SELECTION.md). The staging links and measurements below describe earlier builds.
 
 [Voice staging](https://twiggy-genie-voice-stage.onrender.com/) · [Demo steps](DEMO.md) · [Code under test](https://github.com/tharunmudavath123/twiggy-genie/commit/051ca6a82e65f4da3b997c55ff02da3770a04b72) · [CI](https://github.com/tharunmudavath123/twiggy-genie/actions/runs/51901561548)
@@ -16,7 +24,7 @@ A background task loads the configured English model without accessing the micro
 
 The previous microphone used the native recognition API as a one-shot text draft. A generic handler collapsed failures into the same warning. Browser support, microphone capture, service availability and permissions could fail independently. There was no continuous session or second recognizer. The original user's device failure cannot be identified retrospectively without its browser error.
 
-The composer mic still creates a draft. Talk to Genie runs a continuous dialog with a live amplitude meter, partial native transcript, adjustable pause, optional review, replay, interruption and shared cart. The agent streams tool events, compares its previous choices and returns verified figures for narration. Selecting a recommendation uses the same authenticated checkout path as text. A missed opening verb during audio testing led to an unwanted implicit cart preview. Discovery now defaults to choices in voice mode.
+The composer mic offers a hands-free conversation and a separate draft button. Talk to Genie runs a continuous dialog with a live amplitude meter, partial native transcript, adjustable pause, optional review, replay, interruption and shared cart. The agent streams tool events, compares its previous choices and returns verified figures for narration. Selecting a recommendation uses the same authenticated checkout path as text. A missed opening verb during audio testing led to an unwanted implicit cart preview. Discovery now defaults to choices in voice mode.
 
 ## Adapters and data flow
 

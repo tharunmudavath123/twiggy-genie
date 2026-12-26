@@ -31,7 +31,7 @@ with sync_playwright() as p:
     };
     Object.defineProperty(window,'speechSynthesis',{value:{
       getVoices(){return []},cancel(){window.cancelled=true},
-      speak(u){window.utterance=u.text;answers++;window.cancelled=false;u.onstart();if(!window.hold)setTimeout(()=>u.onend?.(),30)}
+      speak(u){(window.utteranceLog ||= []).push(u.text);window.utterance=u.text;answers++;window.cancelled=false;u.onstart();if(!window.hold)setTimeout(()=>u.onend?.(),30)}
     }});
     window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
     """)
@@ -151,6 +151,41 @@ with sync_playwright() as p:
     t.wait_for_function("vReply.textContent.includes('Order placed')")
     wait("LISTENING")
     assert not t.locator("#vCart .vFood").count()
+    t.click("#vEnd")
+    # The composer microphone supports both hands-free and editable dictation.
+    t.click("#talk")
+    t.click("#mic")
+    t.click("#vConversation")
+    wait("LISTENING")
+    t.evaluate("window.prev=rec;rec.onerror({error:'no-speech'})")
+    t.wait_for_function("prev!==rec && studio.dataset.state==='LISTENING'")
+    t.evaluate("""() => {
+        const r=rec;
+        r.onresult({results:[Object.assign([{transcript:'add two'}],{isFinal:false})]});
+        r.onend()
+    }""")
+    wait("INTERRUPTED")
+    assert t.input_value("#vEdit") == "add two"
+    assert not t.locator("#vCart .vFood").count()
+    wait("LISTENING")
+    assert "again" in t.evaluate("utterance")
+    t.evaluate("window.utteranceLog=[];say('show dosa under 300')")
+    wait("LISTENING")
+    assert t.evaluate("utteranceLog.join(' ').includes('2, Mysore Masala Dosa')")
+    t.evaluate("window.previous=utteranceLog.join(' ');window.utteranceLog=[];say('repeat that')")
+    wait("LISTENING")
+    assert t.evaluate("previous===utteranceLog.join(' ')")
+    t.evaluate("say('stop listening')")
+    wait("INTERRUPTED")
+    assert t.evaluate("tracks.every(x=>x.readyState==='ended')")
+    t.click("#vMute")
+    wait("LISTENING")
+    t.evaluate("say('first one')")
+    wait("AWAITING_CONFIRMATION")
+    t.evaluate("say('yes')")
+    wait("AWAITING_CONFIRMATION")
+    assert t.locator("#vCart .vFood").count() == 1
+    assert "confirm" in t.inner_text("#vCode")
     t.click("#vEnd")
     t.evaluate("window.SpeechRecognition=window.webkitSpeechRecognition=undefined")
     t.route("**/api/speech/config", lambda r: r.fulfill(json={}))

@@ -80,6 +80,7 @@
     $("vSettings").disabled = name === "PROCESSING";
     $("vLang").disabled = name === "PROCESSING";
   }
+  let lastFailure, emptyTurns = 0, reviewAttempts = 0, sessionId = 0;
   let seq = 0,
     active = false,
     silent = false,
@@ -200,10 +201,18 @@
   }
   function fail(e) {
     if (!ui.open) return;
+    lastFailure = e;
+    const key = e.name || e;
+    if (key === "no-speech" && active && granted && !draft && emptyTurns++ < 2) {
+      stop();
+      const id = seq;
+      state("INTERRUPTED", "Still here. Reopening the microphone…");
+      delay = setTimeout(() => { if (seq === id) listen(); }, 250);
+      return;
+    }
     stop();
     active = false;
     granted = false;
-    const key = e.name || e;
     if (pending) {
       showApproval();
       granted = true;
@@ -224,7 +233,7 @@
       ].includes(key)
         ? settings.whisper
           ? "whisper"
-          : settings.local && lang() === "en-IN"
+          : settings.local && locale() === "en-IN"
             ? "local"
             : null
         : null;
@@ -234,6 +243,7 @@
         "Switch to " +
         (fallback === "local" ? "Twiggy English" : "Groq Whisper");
       $("vFallback").onclick = () => {
+        if (fallback === "local") $("vLang").value = "en-IN";
         $("vEngine").value = fallback;
         reset();
       };
@@ -252,11 +262,13 @@
       whisper:
         "Your audio goes through Twiggy to Groq Whisper for transcription.",
     }[engine()];
+    $("vConversation").hidden = !draft;
+    $("vGo").classList.toggle("vPrimary", !draft);
     $("vPrivacy").textContent =
       label +
       " Twiggy does not save audio. If interruption is enabled, your microphone also measures volume locally during replies. " +
       (draft
-        ? "Review your draft before sending."
+        ? "Hands-free sends final speech to chat and saves chat history. Dictation creates an editable draft."
         : "Final speech sends automatically to chat. Chat history is saved. ") +
       ($("vSpeaker").value === "offline"
         ? "Twiggy’s server will read replies using a basic synthesized voice."
@@ -300,7 +312,7 @@
     draft = isDraft;
     interrupted = false;
     picking = false;
-    $("interruptChoice").hidden = isDraft;
+    $("interruptChoice").hidden = false;
     $("vSound").hidden = isDraft;
     settings = {};
     ui.showModal();
@@ -316,16 +328,21 @@
     speakers();
     reset();
     paintCart();
-    const id = seq;
+    lastFailure = null;
+    const id = ++sessionId;
     api("speech/config")
       .then((conf) => {
-        if (!ui.open || seq !== id || granted) return;
+        if (!ui.open || sessionId !== id) return;
         settings = conf;
         if (conf.local)
           $("vEngine").add(new Option("Twiggy · English", "local"));
         if (conf.whisper) {
           $("vEngine").add(new Option("Groq Whisper", "whisper"));
           $("vLang").querySelector("[value=auto]").disabled = false;
+        }
+        if (granted || ui.dataset.state === "ERROR") {
+          if (ui.dataset.state === "ERROR" && lastFailure) fail(lastFailure);
+          return;
         }
         if (!native())
           $("vEngine").value = conf.whisper
@@ -639,10 +656,12 @@
       rec.interimResults = true;
       rec.onstart = () => this.listening();
       rec.onerror = (e) => {
-        if (this.valid()) fail(e.error);
+        if (!this.valid()) return;
+        if (e.error === "no-speech" && heard) return done();
+        fail(e.error);
       };
       const segments = [];
-      let final = "",
+      let heard = "", final = "",
         confidence = null;
       const done = () => {
         if (!this.valid()) return;
@@ -650,6 +669,7 @@
         this.close();
         if (ended) stamp("Final after sound", now() - ended);
         if (final) complete(final, confidence);
+        else if (heard) complete(heard, null, true);
         else fail("no-speech");
       };
       rec.onresult = (e) => {
@@ -671,12 +691,20 @@
           final = "";
           return;
         }
-        $("vHeard").textContent = parts
+        heard = $("vHeard").textContent = parts
           .map((x) => x[0].transcript.trim())
           .join(" ");
         clearTimeout(this.pause);
         if (!parts.every((x) => x.isFinal)) {
           final = "";
+          // A service can stall with only interim results. Keep the audio tail
+          // out of commerce until the user repeats or reviews it.
+          const check = () => {
+            if (!this.valid()) return;
+            if (now() - (this.sound || 0) < 1250) this.pause = setTimeout(check, 300);
+            else done();
+          };
+          this.pause = setTimeout(check, Math.max(2200, +$("vPause").value + 700));
           return;
         }
         final = $("vHeard").textContent.trim();
@@ -687,7 +715,9 @@
           /\b(?:i would like|i want|give me|under|without|allergic to|add|make it|do not|don't|of|the|for|and)$/i.test(
             final,
           );
-        const silence = +$("vPause").value + (trailing ? 950 : 0);
+        const pause = +$("vPause").value;
+        const quick = /^(?:(?:the )?(first|second|third|last) one|show more|not yet|option (?:one|two|three))\b[.!?]?$/i.test(final);
+        const silence = quick && pause === 700 ? 420 : pause + (trailing ? 950 : 0);
         const received = now();
         const settle = () => {
           if (!this.valid()) return;
@@ -704,12 +734,15 @@
   function listen() {
     if (!ui.open || !active || !granted || busy) return;
     stop();
+    $("vFallback").hidden = true;
     controller = new AbortController();
     lastSound = 0;
     started = now();
     stats = {};
-    $("vHeard").textContent = "";
-    $("vReview").hidden = true;
+    if (!reviewAttempts || $("vReview").hidden) {
+      $("vHeard").textContent = "";
+      $("vReview").hidden = true;
+    }
     state("REQUESTING_PERMISSION");
     const cap = new Capture(seq);
     input = cap;
@@ -717,10 +750,29 @@
       if (cap.valid()) fail(e);
     });
   }
+  // Only invite a fresh utterance. Never forward a guess or replay a mutation.
+  function repeatRequest(text, message) {
+    state("INTERRUPTED", message);
+    $("vEdit").value = text;
+    $("vReview").hidden = false;
+    if (silent || pending || engine() !== "browser" || reviewAttempts >= 1) return;
+    reviewAttempts++;
+    const id = seq;
+    delay = setTimeout(() => {
+      if (id !== seq || $("vReview").hidden || document.activeElement === $("vEdit")) return;
+      speak(localized("Could you say that again?", "फिर से बोलेंगे?", "మళ్ళీ చెబుతారా?"), true);
+    }, 850);
+  }
+  $("vEdit").onfocus = () => {
+    if (!active || busy) return;
+    stop();
+    state("INTERRUPTED", "Check the transcript, then send or resume.");
+  };
   function complete(raw, confidence, review = false) {
     const text = raw.trim().replace(/^(confirm|पुष्टि|ఖరారు)\s+(\d(?:[ -]?\d){3})[.!]?$/i,
       (_, verb, digits) => verb + " " + digits.replace(/[ -]/g, ""));
     if (!text) return fail("no-speech");
+    emptyTurns = 0;
     $("vHeard").textContent = text;
     if (draft) {
       finish();
@@ -737,9 +789,20 @@
       )
     ) {
       interrupted = false;
-      state("INTERRUPTED", "Check the complete request before sending.");
-      $("vEdit").value = text;
-      $("vReview").hidden = false;
+      repeatRequest(text, "Check the complete request before sending.");
+      return;
+    }
+    // These commands are local controls, never instructions to commerce.
+    const command = text.toLowerCase().replace(/[.!?]+$/, "").trim();
+    if (/^(?:stop listening|mute (?:the )?mic|pause listening)$/.test(command)) {
+      stop();
+      state("INTERRUPTED", "Mic paused. Tap Resume mic to continue.");
+      return;
+    }
+    if (last && !silent && /^(?:repeat(?: that)?|say that again|can you repeat that|come again|फिर से बोलो|మళ్ళీ చెప్పు)$/.test(command)) {
+      reviewAttempts = 0;
+      $("vReview").hidden = true;
+      speak(last, true);
       return;
     }
     const sensitive =
@@ -758,19 +821,19 @@
         !text.includes(pending.challenge) ||
         !pending.read
       ) {
-        state(
-          "INTERRUPTED",
-          "Please use the approval button or say ‘not yet’.",
-        );
+        if (!silent && engine() === "browser" && pending.read && pending.challenge && reviewAttempts++ < 1) {
+          const digits = pending.challenge.split("").join(", ");
+          speak(localized("To approve, say confirm, then ", "पुष्टि बोलें, फिर ", "ఖరారు అని చెప్పి ") + digits + ".", true);
+        } else {
+          state("INTERRUPTED", "Use the approval button or resume the mic to make a change.");
+        }
         return;
       }
     } else if (
       (confidence != null && confidence < 0.65) ||
       (sensitive && (confidence == null || confidence < 0.83))
     ) {
-      state("INTERRUPTED", "Check what I heard before sending.");
-      $("vEdit").value = text;
-      $("vReview").hidden = false;
+      repeatRequest(text, "Check what I heard before sending.");
       return;
     }
     turn(text, engine(), confidence);
@@ -811,6 +874,14 @@
       );
     }
     if (options?.length && !/^(No |Only )/.test(text)) {
+      if (locale() === "en-IN" && options.length > 1) {
+        const names = options.map(d => d.name);
+        const list = options.map((d,i) => {
+          const shop = names.indexOf(d.name) !== names.lastIndexOf(d.name) ? " from " + d.restaurant : "";
+          return (i+1) + ", " + d.name + shop + ", " + d.price + " rupees";
+        });
+        return list.join(". ") + ". Which one would you like?";
+      }
       const best = options.reduce((a, b) =>
         a.eta_minutes <= b.eta_minutes ? a : b,
       );
@@ -828,7 +899,7 @@
       return (
         intro +
         localized(
-          `${name}, ${price} rupees, about ${mins} minutes. Say “add that” or choose another.`,
+          `${name}, ${price} rupees, about ${mins} minutes. Would you like that?`,
           `${name}, ${price} रुपये, करीब ${mins} मिनट। कौन सा चाहिए?`,
           `${name}, ${price} రూపాయలు, సుమారు ${mins} నిమిషాలు. ఏది కావాలి?`,
         )
@@ -916,6 +987,8 @@
   }
   async function turn(text, source = "button", confidence = null) {
     if (busy || !ui.open || !granted) return;
+    reviewAttempts = 0;
+    $("vFallback").hidden = true;
     const prior = pending;
     if (source === "button" && text !== "yes") source = "browser";
     stop();
@@ -1058,7 +1131,8 @@
         );
       }
       paintCart();
-      last = spoken(result.answer, options, pending?.summary);
+      const choices = response.phase === "AWAITING_CLARIFICATION" && !cartEdit ? shortlist : options;
+      last = spoken(result.answer, choices, pending?.summary);
       if (plans?.length) last = plans.map((p,i) => (i+1) + ". " + p.title + ", " + p.total + " rupees.").join(" ") + " Which plan?";
       if (pending && engine() === "browser" && pending.challenge && !silent) {
         const digits = pending.challenge.split("").join(", ");
@@ -1082,6 +1156,7 @@
   }
   function speak(text, resume, at = now()) {
     if (!text || busy || !granted || silent) return;
+    $("vFallback").hidden = true;
     if (pending) {
       pending.read = false;
       $("vYes").disabled = true;
@@ -1090,12 +1165,13 @@
     stop();
     const id = seq,
       signal = (controller = new AbortController()).signal;
-    let timer;
-    play = () => clearTimeout(timer);
+    let timer, startTimer;
+    play = () => { clearTimeout(timer); clearTimeout(startTimer); };
     state("PROCESSING", "Preparing speech…");
     $("vSpeak").hidden = false;
     const onstart = () => {
       if (id !== seq || ended) return;
+      clearTimeout(startTimer);
       state("SPEAKING");
       watchSpeech(id);
       stamp("First speech", now() - at);
@@ -1105,6 +1181,7 @@
     const end = (ok) => {
       if (id !== seq || ended) return;
       ended = true;
+      clearTimeout(startTimer);
       endMonitor();
       clearTimeout(timer);
       if (pending) {
@@ -1114,6 +1191,17 @@
       stamp("Reply complete", now() - at);
       if (lastSound) stamp("Sound to finish", now() - lastSound);
       if (!ok) {
+        if (settings.device_fallback && $("vSpeaker").value !== "offline") {
+          const fallback = $("vFallback");
+          fallback.hidden = false;
+          fallback.textContent = "Replay with Twiggy’s basic server voice";
+          fallback.onclick = () => {
+            fallback.hidden = true;
+            if (!$("vSpeaker").querySelector('[value="offline"]')) speakers();
+            $("vSpeaker").value = "offline";
+            speak(text, resume);
+          };
+        }
         state(
           "INTERRUPTED",
           "No playback. Try Replay or choose a device voice.",
@@ -1127,7 +1215,7 @@
       state("INTERRUPTED", "Ready for your next request");
       delay = setTimeout(() => {
         if (id === seq) listen();
-      }, 400);
+      }, 200);
     };
     const device = () => {
       if (id !== seq || ended) return;
@@ -1146,7 +1234,10 @@
         u.lang = locale();
         u.rate = +$("vRate").value;
         const chosen = voiceList[$("vSpeaker").value];
-        if (chosen) u.voice = chosen;
+        const available = speechSynthesis.getVoices?.() || [];
+        const exact = available.filter(v => v.lang.replace("_","-").toLowerCase() === u.lang.toLowerCase());
+        const preferred = chosen || exact.find(v => /natural|neural|premium/i.test(v.name)) || exact[0];
+        if (preferred) u.voice = preferred;
         u.onstart = () => {
           if (ui.dataset.state !== "SPEAKING") onstart();
         };
@@ -1154,10 +1245,21 @@
         u.onerror = () => end(false);
         play = () => {
           clearTimeout(timer);
+          clearTimeout(startTimer);
           u.onend = u.onerror = u.onstart = null;
           window.speechSynthesis.cancel();
         };
-        speechSynthesis.speak(u);
+        if (ui.dataset.state !== "SPEAKING") {
+          startTimer = setTimeout(() => {
+            if (id !== seq || ended) return;
+            play?.();
+            end(false);
+          }, 4200);
+        }
+        try {
+          if (speechSynthesis.paused) speechSynthesis.resume();
+          speechSynthesis.speak(u);
+        } catch { end(false); }
       };
       next();
     };
@@ -1204,8 +1306,15 @@
   }
   $("talkGenie").onclick = () => open(false);
   $("mic").onclick = () => open(true);
+  $("vConversation").onclick = () => {
+    draft = false;
+    $("vSound").hidden = false;
+    consent();
+    $("vGo").click();
+  };
   $("vGo").onclick = () => {
     if (active || busy) return;
+    emptyTurns = reviewAttempts = 0;
     granted = active = true;
     $("vFallback").hidden = true;
     $("vConsent").hidden = true;
@@ -1229,6 +1338,7 @@
   }
   $("vMute").onclick = () => {
     if (ui.dataset.state === "INTERRUPTED") {
+      reviewAttempts = emptyTurns = 0;
       active = true;
       listen();
       return;

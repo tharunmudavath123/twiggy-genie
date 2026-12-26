@@ -294,7 +294,7 @@
                 type="button"
                 id="mic"
                 aria-label="Start voice input"
-                title="Record an editable voice draft"
+                title="Talk to Genie or dictate a draft"
               >
                 <svg class="ico" aria-hidden="true"><use href="#i-mic" /></svg>
               </button>
@@ -582,8 +582,8 @@
             >
             <label
               >Pause before sending<select id="vPause">
-                <option value="700">Short · 0.7s</option>
-                <option value="1300" selected>Normal · 1.3s</option>
+                <option value="700" selected>Short · 0.7s</option>
+                <option value="1300">Normal · 1.3s</option>
                 <option value="2000">Long · 2s</option>
               </select></label
             >
@@ -610,6 +610,7 @@
               speak</label
             >
             <p id="vPrivacy"></p>
+            <button id="vConversation" hidden class="vPrimary">Start hands-free conversation</button>
             <button id="vGo" class="vPrimary">
               Allow &amp; start listening
             </button>
@@ -626,7 +627,7 @@
           </div>
           <div class="vLine vControls">
             <button id="vMute" hidden>Mute mic</button
-            ><button id="vSpeak" hidden>Stop speaking</button>
+            ><button id="vSpeak" hidden>Interrupt &amp; speak</button>
             <button id="vSound" aria-pressed="false">Mute replies</button>
             <button id="vReplay" disabled>Replay</button
             ><button id="vText">Use text</button>
