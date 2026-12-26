@@ -104,7 +104,76 @@
       .map(([name, n]) => name + " " + n + " ms")
       .join(" · ");
   }
+  let monitor = null,
+    interrupted = false,
+    picking = false;
+  function endMonitor() {
+    monitor?.();
+    monitor = null;
+  }
+  // Local-only energy detector. Never start a speech recognizer during playback.
+  async function watchSpeech(id) {
+    if (!$("vInterrupt").checked || monitor || draft) return;
+    let stream,
+      ctx,
+      frame,
+      closed = false;
+    const close = () => {
+      closed = true;
+      cancelAnimationFrame(frame);
+      stream?.getTracks().forEach((t) => t.stop());
+      ctx?.close().catch(() => {});
+    };
+    monitor = close;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: false,
+        },
+      });
+      if (
+        closed ||
+        id !== seq ||
+        stream.getAudioTracks()[0]?.getSettings().echoCancellation === false
+      ) {
+        close();
+        return;
+      }
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const meter = ctx.createAnalyser(),
+        data = new Float32Array(1024);
+      meter.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(meter);
+      let since = 0,
+        floor = 0.012;
+      function scan() {
+        if (closed || id !== seq) return;
+        meter.getFloatTimeDomainData(data);
+        const level = Math.sqrt(
+          data.reduce((a, n) => a + n * n, 0) / data.length,
+        );
+        if (level > Math.max(0.045, 3.2 * floor)) {
+          since ||= now();
+          if (now() - since >= 140) {
+            interrupted = true;
+            $("vSpeak").click();
+            return;
+          }
+        } else {
+          since = 0;
+          floor = 0.94 * floor + 0.06 * level;
+        }
+        frame = requestAnimationFrame(scan);
+      }
+      scan();
+    } catch {
+      close();
+    }
+  }
   function stop() {
+    endMonitor();
     seq++;
     clearTimeout(delay);
     input?.close();
@@ -145,6 +214,30 @@
         e.message ||
         "Speech service unavailable. Try again or use text.",
     );
+    const fallback =
+      engine() === "browser" &&
+      [
+        "network",
+        "service-not-allowed",
+        "unsupported",
+        "language-not-supported",
+      ].includes(key)
+        ? settings.whisper
+          ? "whisper"
+          : settings.local && lang() === "en-IN"
+            ? "local"
+            : null
+        : null;
+    $("vFallback").hidden = !fallback;
+    if (fallback) {
+      $("vFallback").textContent =
+        "Switch to " +
+        (fallback === "local" ? "Twiggy English" : "Groq Whisper");
+      $("vFallback").onclick = () => {
+        $("vEngine").value = fallback;
+        reset();
+      };
+    }
     $("vGo").textContent = "Retry listening";
     $("vConsent").hidden = false;
   }
@@ -161,7 +254,7 @@
     }[engine()];
     $("vPrivacy").textContent =
       label +
-      " Twiggy does not save audio. " +
+      " Twiggy does not save audio. If interruption is enabled, your microphone also measures volume locally during replies. " +
       (draft
         ? "Review your draft before sending."
         : "Final speech sends automatically to chat. Chat history is saved. ") +
@@ -180,6 +273,7 @@
     forget();
     last = "";
     $("vReview").hidden = true;
+    $("vFallback").hidden = true;
     $("vConsent").hidden = false;
     $("vGo").textContent = draft
       ? "Allow & record draft"
@@ -204,6 +298,9 @@
   function open(isDraft) {
     if (busy || ui.open || !cart) return;
     draft = isDraft;
+    interrupted = false;
+    picking = false;
+    $("interruptChoice").hidden = isDraft;
     $("vSound").hidden = isDraft;
     settings = {};
     ui.showModal();
@@ -243,8 +340,9 @@
       })
       .catch(() => {});
   }
-  function food(root, d, action) {
+  function food(root, d, action, number, selected = false) {
     const line = node(root, action ? "button" : "div", "", "vFood");
+    if (number) node(line, "span", String(number), "vIndex");
     picture(line, d);
     const words = node(line, "span");
     node(words, "strong", (d.quantity ? d.quantity + " × " : "") + d.name);
@@ -258,7 +356,11 @@
         d.rating,
     );
     if (action) {
-      node(words, "small", d.restaurant + " · Add +");
+      node(
+        words,
+        "small",
+        d.restaurant + (selected ? " · In cart · Review" : " · Add +"),
+      );
       line.onclick = action;
     }
   }
@@ -475,7 +577,9 @@
         )
           this.blocks.shift();
       }
-      if (level > 0.018) {
+      this.floor ??= 0.004;
+      if (level < 0.02) this.floor = 0.95 * this.floor + 0.05 * level;
+      if (level > Math.min(0.035, Math.max(0.012, this.floor * 2.6))) {
         if (!this.detected) {
           this.detected = true;
           stamp("First sound", now() - this.began);
@@ -484,7 +588,8 @@
       }
       if (
         this.detected &&
-        now() - this.sound > +$("vPause").value &&
+        now() - this.sound >
+          +$("vPause").value + (this.sound - this.began < 750 ? 380 : 0) &&
         engine() !== "browser"
       )
         this.upload();
@@ -521,7 +626,7 @@
               result.language
             ] || "en-IN";
         stamp("STT", now() - at);
-        complete(result.text, result.confidence);
+        complete(result.text, result.confidence, result.review);
       } catch (e) {
         if (this.id === seq) fail(e);
       }
@@ -536,6 +641,7 @@
       rec.onerror = (e) => {
         if (this.valid()) fail(e.error);
       };
+      const segments = [];
       let final = "",
         confidence = null;
       const done = () => {
@@ -548,8 +654,26 @@
       };
       rec.onresult = (e) => {
         if (!this.valid()) return;
-        const parts = Array.from(e.results);
-        $("vHeard").textContent = parts.map((x) => x[0].transcript).join(" ");
+        const start = e.resultIndex ?? 0;
+        const incoming = Array.from(e.results);
+        const delta = start > 0 && incoming.length <= start;
+        for (
+          let i = start;
+          i < (delta ? start + incoming.length : incoming.length);
+          i++
+        ) {
+          const part = incoming[delta ? i - start : i];
+          if (part?.[0] && !segments[i]?.isFinal) segments[i] = part;
+        }
+        if (!delta) segments.length = incoming.length;
+        const parts = segments.filter(Boolean);
+        if (!parts.length || parts.length !== segments.length) {
+          final = "";
+          return;
+        }
+        $("vHeard").textContent = parts
+          .map((x) => x[0].transcript.trim())
+          .join(" ");
         clearTimeout(this.pause);
         if (!parts.every((x) => x.isFinal)) {
           final = "";
@@ -559,10 +683,19 @@
         confidence = parts.every((x) => x[0].confidence > 0)
           ? Math.min(...parts.map((x) => x[0].confidence))
           : null;
-        this.pause = setTimeout(
-          done,
-          Math.max(160, +$("vPause").value - (now() - (this.sound || now()))),
-        );
+        const trailing =
+          /\b(?:i would like|i want|give me|under|without|allergic to|add|make it|do not|don't|of|the|for|and)$/i.test(
+            final,
+          );
+        const silence = +$("vPause").value + (trailing ? 950 : 0);
+        const received = now();
+        const settle = () => {
+          if (!this.valid()) return;
+          const left = silence - (now() - Math.max(received, this.sound || 0));
+          if (left > 10) this.pause = setTimeout(settle, left);
+          else done();
+        };
+        this.pause = setTimeout(settle, silence);
       };
       rec.onend = done;
       rec.start();
@@ -584,7 +717,7 @@
       if (cap.valid()) fail(e);
     });
   }
-  function complete(raw, confidence) {
+  function complete(raw, confidence, review = false) {
     const text = raw.trim();
     if (!text) return fail("no-speech");
     $("vHeard").textContent = text;
@@ -595,7 +728,21 @@
       $("input").focus();
       return;
     }
+    if (
+      review ||
+      interrupted ||
+      /^(?:of |i would like to save |.*\b(?:under|allergic to|without|not|do not|give me|make it)$)/i.test(
+        text,
+      )
+    ) {
+      interrupted = false;
+      state("INTERRUPTED", "Check the complete request before sending.");
+      $("vEdit").value = text;
+      $("vReview").hidden = false;
+      return;
+    }
     const sensitive =
+      picking ||
       /\d|₹|clear|remove|replace|make it|double|groundnut|moongfali|जोड़|పల్లీ|అలెర్జీ|allerg|hundred|thousand|sau|nahi|without|exclude|मूंगफली|एलर्जी|వేరుశెనగ|अंडा|పాలు|peanut|nut|milk|dairy|gluten|soy|egg|shellfish|under|budget|add|two|three|four|first|second|third|rupee|cheyyi|karo|hata|रुप|జోడించు/i.test(
         text,
       );
@@ -671,7 +818,11 @@
         mins = best.eta_minutes;
       const intro =
         options.length > 1
-          ? localized("Fastest match. ", "सबसे जल्दी। ", "త్వరగా వచ్చేది. ")
+          ? localized(
+              "I found " + options.length + " options. Fastest is ",
+              "सबसे जल्दी। ",
+              "త్వరగా వచ్చేది. ",
+            )
           : "";
       return (
         intro +
@@ -773,7 +924,12 @@
       at = now();
     controller = new AbortController();
     state("PROCESSING");
-    $("vHeard").textContent = text;
+    const label =
+      source === "card"
+        ? $("vChoices").querySelector('[data-dish="' + text.slice(5) + '"]')
+            ?.dataset.label || "Review dish"
+        : text;
+    $("vHeard").textContent = label;
     $("vReply").textContent = "";
     $("vChoices").replaceChildren();
     $("vReview").hidden = true;
@@ -785,7 +941,7 @@
       tools = 0,
       plans;
     try {
-      const result = await send(text, text, {
+      const result = await send(text, label, {
         signal: AbortSignal.any
           ? AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])
           : controller.signal,
@@ -812,7 +968,18 @@
             focus = e.focus_id;
           }
           if (e.plans) plans = e.plans;
-          if (e.text) response = e;
+          if (e.selected_id) focus = e.selected_id;
+          if (e.intent_ms != null) stamp("Resolve", e.intent_ms);
+          if (e.text) {
+            response = e;
+            ui.dataset.conversation = e.phase || "IDLE";
+            if (e.summary) {
+              $("vQuote").textContent = spoken("", null, e.summary);
+              $("vApproval").hidden = false;
+              $("vYes").disabled = true;
+              $("vCode").textContent = "Review the details before confirming.";
+            }
+          }
         },
       });
       if (id !== seq) return;
@@ -821,11 +988,35 @@
           "Connection interrupted. Review your cart before retrying.",
         );
       stamp("Agent", now() - at);
+      picking = ["AWAITING_SELECTION", "AWAITING_CLARIFICATION"].includes(
+        response.phase,
+      );
+      if (!result.ready) forget();
       $("vReply").textContent = result.ready
-        ? "Review your order below."
+        ? "In your cart · " +
+          money(response.summary.total) +
+          " · Review your order below."
         : result.answer;
-      for (const d of options || shortlist || []) {
-        food($("vChoices"), d, () => turn("Pick " + d.id, "card"));
+      const visible = options || shortlist || [];
+      if (visible.length > 1)
+        node(
+          $("vChoices"),
+          "p",
+          "Say “first one”, “second one” or “show more”.",
+          "vHint",
+        );
+      for (const [i, d] of visible.entries()) {
+        food(
+          $("vChoices"),
+          d,
+          () => turn("Pick " + d.id, "card"),
+          result.ready ? null : i + 1,
+          result.ready,
+        );
+        const button = $("vChoices").lastElementChild;
+        button.dataset.dish = d.id;
+        button.dataset.label = (result.ready ? "Review " : "Add ") + d.name;
+
         if (d.id === focus)
           $("vChoices").lastElementChild.classList.add("vFocused");
       }
@@ -874,6 +1065,11 @@
   }
   function speak(text, resume, at = now()) {
     if (!text || busy || !granted || silent) return;
+    if (pending) {
+      pending.read = false;
+      $("vYes").disabled = true;
+      $("vCode").textContent = "Reviewing your order…";
+    }
     stop();
     const id = seq,
       signal = (controller = new AbortController()).signal;
@@ -884,6 +1080,7 @@
     const onstart = () => {
       if (id !== seq || ended) return;
       state("SPEAKING");
+      watchSpeech(id);
       stamp("First speech", now() - at);
       if (lastSound) stamp("Sound to reply", now() - lastSound);
     };
@@ -891,6 +1088,7 @@
     const end = (ok) => {
       if (id !== seq || ended) return;
       ended = true;
+      endMonitor();
       clearTimeout(timer);
       if (pending) {
         pending.read = ok;
@@ -992,6 +1190,7 @@
   $("vGo").onclick = () => {
     if (active || busy) return;
     granted = active = true;
+    $("vFallback").hidden = true;
     $("vConsent").hidden = true;
     $("vPrefs").hidden = true;
     $("vSettings").setAttribute("aria-expanded", "false");
@@ -1043,7 +1242,7 @@
   };
   $("vPreview").onclick = () => turn("show my cart", "review");
   $("vYes").onclick = () => {
-    if (pending && !busy) turn("yes");
+    if (pending && !busy && !$("vYes").disabled) turn("yes");
   };
   $("vNo").onclick = () => turn("not yet");
   $("vEnd").onclick = finish;

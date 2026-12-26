@@ -49,6 +49,9 @@ async def lifespan(app):
                 c.execute(
                     "DELETE FROM transcript WHERE session_hash NOT IN (SELECT hash FROM sessions)"
                 )
+                c.execute(
+                    "DELETE FROM conversations WHERE session_hash NOT IN (SELECT hash FROM sessions)"
+                )
                 active = {r[0] for r in c.execute("SELECT hash FROM sessions")}
             for k in list(locks):
                 if k not in active and not locks[k].locked():
@@ -158,6 +161,10 @@ def profile():
 def update(p: Profile, request: Request):
     states.pop(digest(request.state.token), None)
     with db() as c:
+        c.execute(
+            "DELETE FROM conversations WHERE session_hash=?",
+            (digest(request.state.token),),
+        )
         c.execute("DELETE FROM invites WHERE owner=?", (uid.get(),))
         c.execute(
             "UPDATE users SET profile=?,cart='{}',ticket=NULL,revision=revision+1 WHERE id=?",
@@ -215,10 +222,30 @@ async def chat(msg: Message, request: Request):
     async def run():
         key = digest(request.state.token)
         async with locks.setdefault(key, asyncio.Lock()):
-            state = states.setdefault(key, {})
             with db() as c:
+                if key not in states:
+                    saved = c.execute(
+                        "SELECT context FROM conversations WHERE session_hash=?", (key,)
+                    ).fetchone()
+                    states[key] = json.loads(saved[0]) if saved else {}
+                state = states[key]
+                state.setdefault("phase", "IDLE")
                 state["taste"] = preferences(c)
             calls = 0
+            began = time.monotonic()
+            resolution = None
+            label = msg.text
+            if msg.voice and msg.voice.source == "card":
+                dish = next(
+                    (
+                        d
+                        for d in state.get("options", [])
+                        if "pick " + d["id"].lower() == msg.text.lower()
+                    ),
+                    None,
+                )
+                label = "Add " + dish["name"] if dish else "Review dish"
+
             try:
                 from contextlib import AsyncExitStack
 
@@ -226,7 +253,9 @@ async def chat(msg: Message, request: Request):
                     session = None
 
                     async def call(name, **args):
-                        nonlocal calls, session
+                        nonlocal calls, session, resolution
+                        if name != "view_cart" and resolution is None:
+                            resolution = (time.monotonic() - began) * 1000
                         if (
                             msg.voice
                             and (
@@ -325,6 +354,10 @@ async def chat(msg: Message, request: Request):
                                 .startswith(("confirm ", "पुष्टि ", "ఖరారు "))
                             )
                         )
+                        state["previous_intent"] = state.get("intent", "")
+                        state["intent"] = (
+                            label if voice_authorized is False else "Confirm preview"
+                        )
                         reply = await respond(
                             command, call, state, queue.put, voice=bool(msg.voice)
                         )
@@ -335,7 +368,30 @@ async def chat(msg: Message, request: Request):
                         "SELECT entries FROM transcript WHERE session_hash=?", (key,)
                     ).fetchone()
                     history = json.loads(row[0]) if row else []
-                    history.append({"question": msg.text, "answer": reply})
+                    # Never persist raw checkout capabilities. Restart requires a new preview.
+                    snapshot = {
+                        k: v
+                        for k, v in state.items()
+                        if k not in ("ticket", "_challenge", "taste")
+                    }
+                    if snapshot.get("phase") == "AWAITING_CONFIRMATION":
+                        snapshot["phase"] = "IDLE"
+                    c.execute(
+                        "INSERT INTO conversations VALUES(?,?) ON CONFLICT(session_hash) DO UPDATE SET context=excluded.context",
+                        (key, json.dumps(snapshot)),
+                    )
+                    history.append(
+                        {
+                            "question": "Confirm preview"
+                            if msg.voice
+                            and msg.approval
+                            and msg.text.lower().startswith(
+                                ("confirm ", "पुष्टि ", "ఖరారు ")
+                            )
+                            else label,
+                            "answer": reply,
+                        }
+                    )
                     c.execute(
                         "INSERT INTO transcript VALUES(?,?) ON CONFLICT(session_hash) DO UPDATE SET entries=excluded.entries",
                         (key, json.dumps(history[-15:])),
@@ -349,6 +405,15 @@ async def chat(msg: Message, request: Request):
                         if ticket
                         else None,
                         "text": reply,
+                        "phase": state.get("phase", "IDLE"),
+                        "intent_ms": state.get("intent_ms"),
+                        "requested": state.get("requested", ""),
+                        "resolution_ms": round(
+                            resolution
+                            if resolution is not None
+                            else (time.monotonic() - began) * 1000,
+                            2,
+                        ),
                         "challenge": challenge(state) if msg.voice else None,
                         "approval": digest(ticket["confirmation_id"])
                         if ticket

@@ -1,9 +1,11 @@
 """Bounded natural-language planner. Only a standalone affirmative can commit."""
 
 import re
+import time
 
 from commerce import D, R, normalize, safe
 from planner import extract
+from selection import resolve, corrections, clarify, phase, PHASES
 
 
 DISH_NAMES = sorted(
@@ -162,9 +164,37 @@ def summary(cart):
 
 
 async def respond(message, call, state, emit, *, voice=False):
+    started = time.perf_counter()
     t = message.lower().strip().strip("!.? ")
     t = t.rstrip("।").replace("’", "'").replace("i'm allergic", "i am allergic")
-    t = canonical(t)
+    t = canonical(corrections(t))
+    if voice:
+        t = {
+            "keep it one": "make it one",
+            "keep one": "make it one",
+            "start over": "clear cart",
+            "start a new order": "clear cart",
+            "remove that": "remove previous item",
+            "same dish but less spicy": "less spicy",
+            "something cheaper": "make it cheaper",
+        }.get(t, t)
+        if t == "any cost":
+            state.pop("cap", None)
+            t = "remaining budget"
+        t = re.sub(
+            r"^(?:increase (?:it|my budget|the budget) to|raise (?:it|my budget) to) ",
+            "budget ",
+            t,
+        )
+        if (
+            re.fullmatch(r"(?:under|below|within|budget) ₹?\d+", t)
+            and state.get("requested")
+            and not state.get("ticket")
+        ):
+            t = "show " + state["requested"] + " " + t
+        if t in ("show more", "more options", "more") and state.get("requested"):
+            t = "show another " + state["requested"]
+
     t = re.sub(r"\b(?:isme|inme|in mein|among them|of those)\s+", "", t)
     t = re.sub(r"^(?:please |can you |could you |genie )+", "", t)
     t = re.sub(r"\b(telugu|anna|bhai)\s+", "", t)
@@ -240,7 +270,7 @@ async def respond(message, call, state, emit, *, voice=False):
         )
     )
     # Unclear speech should return choices, never an implicit cart addition.
-    if voice and not re.search(r"\b(add|replace|swap|order)\b", t):
+    if voice and not re.search(r"^(?:add |replace |swap |order )", t):
         browse = True
     automatic = bool(
         re.search(
@@ -278,6 +308,75 @@ async def respond(message, call, state, emit, *, voice=False):
             return "Please type the exact budget in rupees before I continue."
         state["cap"] = int(limit[2]) - int(limit[1] in ("under", "below"))
     pending = state.pop("ticket", None)
+    active = state.get("phase") in PHASES
+    choice = resolve(t, state) if active or (voice and t.startswith("pick ")) else None
+    state["intent_ms"] = (time.perf_counter() - started) * 1000
+    if choice is not None and active and t in ("yes", "yes please", "haan", "ha"):
+        t = "select focused"
+    if (
+        voice
+        and not active
+        and not pending
+        and t
+        in (
+            "first",
+            "first one",
+            "second",
+            "second one",
+            "third",
+            "third one",
+            "add it",
+            "add this",
+            "add that one",
+            "yes that one",
+        )
+    ):
+        return "Please ask for options first."
+    if (
+        voice
+        and pending
+        and choice is None
+        and resolve(t, state) is not None
+        and t != "yes"
+    ):
+        t = "view cart"
+    if (
+        voice
+        and t
+        in (
+            "add another",
+            "add it too",
+            "add both",
+            "replace it",
+            "replace the existing item",
+            "replace",
+            "replace cart",
+        )
+        and state.get("candidate")
+    ):
+        choice = [state["candidate"]]
+    if (
+        voice
+        and active
+        and re.search(
+            r"\b(?:allergic|allergy|no|without|vegan|vegetarian|jain|avoid|except|nahi|mat)\b",
+            t,
+        )
+        and re.search(r"\b(?:add|first|second|third|one|choose|take)\b", t)
+    ):
+        return "No change. Please set your food restrictions first and review the matching dishes."
+    if choice is not None and len(choice) != 1:
+        phase(state, "AWAITING_CLARIFICATION")
+        state.pop("focus", None)
+        if emit:
+            await emit({"shortlist": state["options"]})
+        return clarify(choice)
+    if (
+        voice
+        and re.search(r"\b(?:not|no|don't|never|dont|without|nahi|mat)\b", t)
+        and re.search(r"\b(?:first|second|third|option|that|it)\b", t)
+    ):
+        return "Nothing ordered. Your cart is unchanged. Which option do you want?"
 
     if (
         voice
@@ -301,7 +400,7 @@ async def respond(message, call, state, emit, *, voice=False):
         t,
     ) or t in ("maybe", "cancel that"):
         return "No order placed. What would you like to change?"
-    answer = compare(t, state)
+    answer = None if choice is not None else compare(t, state)
     if answer:
         if voice and emit:
             # Keep displayed ordering for ordinal references after comparisons.
@@ -358,6 +457,7 @@ async def respond(message, call, state, emit, *, voice=False):
             previous_confirmation_id=previous,
         )
         state["ticket"] = q
+        phase(state, "AWAITING_CONFIRMATION")
         note = (
             "Above ₹2,000. Say yes to review once more."
             if q["requires_second_confirmation"]
@@ -381,6 +481,7 @@ async def respond(message, call, state, emit, *, voice=False):
         state.clear()
         state["_turns"] = turns
         state["selected"] = o["cart"]["items"]
+        phase(state, "ORDER_PLACED")
         return "Order placed · " + o["order_id"] + " · " + summary(o["cart"])
     if t in ("no", "nahi", "stop"):
         return "No order placed. You can edit your cart."
@@ -393,10 +494,19 @@ async def respond(message, call, state, emit, *, voice=False):
         return "Do you mean your latest placed order? Say ‘cancel order’ to cancel it."
     if t.startswith(("track", "where is", "cancel", "status")):
         o = await call("track_order")
+        phase(state, "TRACKING_ORDER")
         if t.startswith("cancel"):
             o = await call("cancel_order", order_id=o["order_id"])
         return o["order_id"] + " · " + o["status"]
     cart = await call("view_cart")
+    state["revision"] = cart["revision"]
+    if choice and state.get("list_revision", cart["revision"]) != cart["revision"]:
+        if pending and t.startswith("pick "):
+            return await preview(cart)
+        phase(state, "IDLE")
+        state.pop("candidate", None)
+        state.pop("options", None)
+        return "Your cart changed. Review it before selecting again."
     if (
         state.get("selected")
         and not cart["items"]
@@ -429,7 +539,8 @@ async def respond(message, call, state, emit, *, voice=False):
             )
         return "Which dish would you like a delivery estimate for?"
     if (
-        "combo" in t
+        "complete meal" in t
+        or "combo" in t
         or "meal plan" in t
         or re.search(r"dinner for (two|three|four|\d+)", t)
     ):
@@ -445,6 +556,8 @@ async def respond(message, call, state, emit, *, voice=False):
         )
     lines = cart["items"]
 
+    if voice and t == "add two of that" and not state.get("focus") and not lines:
+        return "Which dish should I add two of?"
     if t in ("something nice", "anything", "something", "food", "order food"):
         return "Which dish or cuisine would you like?"
     if limit and t.startswith(("keep ", "budget ", "set budget", "change budget")):
@@ -480,20 +593,48 @@ async def respond(message, call, state, emit, *, voice=False):
                     return "This dish conflicts with your food restrictions. Try another dish?"
             kwargs["max_eta"] = active.get("max_eta")
 
+        phase(state, "UPDATING_CART")
         result = await call("add_to_cart", revision=cart["revision"], **kwargs)
+        state["revision"] = result["revision"]
+        state.pop("candidate", None)
+        phase(state, "IDLE")
         state["selected"] = result["items"]
         state["focus"] = next(
             (d for d in result["items"] if d["id"] == kwargs.get("dish_id")), None
         )
         return await preview(result)
 
+    if choice:
+        d = choice[0]
+        units = state.get("option_units", 1)
+        if (
+            lines
+            and t
+            not in (
+                "add another",
+                "add it too",
+                "add both",
+                "replace it",
+                "replace the existing item",
+                "replace",
+                "replace cart",
+            )
+            and not t.startswith("add ")
+        ):
+            state["candidate"] = d
+            phase(state, "AWAITING_CLARIFICATION")
+            return f"You have {lines[0]['name']} in your cart. Replace it with {d['name']} or add another item?"
+        change = {}
+        if t.startswith("replace"):
+            if len(lines) != 1:
+                return "Which cart item should I replace?"
+            change = dict(mode="replace", replace_id=lines[0]["id"])
+        result = await edit(dish_id=d["id"], quantity=units, **change)
+        if state.get("ticket") and emit:
+            await emit({"options": [d], "selected_id": d["id"]})
+        return result
     if t.startswith("pick ") and voice:
-        chosen = next(
-            (d for d in state.get("options", []) if d["id"].lower() == t[5:]), None
-        )
-        if not chosen:
-            return "These options have changed. Please review the latest dishes."
-        return await edit(dish_id=chosen["id"], quantity=state.get("option_units", 1))
+        return "Please review the current options first."
     if t in (
         "remove one unit",
         "remove the previous item",
@@ -524,7 +665,13 @@ async def respond(message, call, state, emit, *, voice=False):
         return await edit(dish_id=x["id"], quantity=2)
     if t in ("clear", "clear cart", "empty cart"):
         turns = state.get("_turns", [])
+        restrictions = {
+            k: v
+            for k, v in state.get("filters", {}).items()
+            if k in ("diet", "veg", "exclude_allergens")
+        }
         state.clear()
+        state["filters"] = restrictions
         state["_turns"] = turns
         return await edit(mode="clear", dish_id="")
     quantity_edit = re.fullmatch(r"set (d[0-9]{4}) (\d{1,2})", t)
@@ -670,7 +817,14 @@ async def respond(message, call, state, emit, *, voice=False):
             f.update(min_spice=1, max_spice=x["spice_level"] - 1)
         if maximum < 1 or f.get("max_spice", 5) < 1:
             return "No matching replacement fits. Your cart is unchanged."
-        result = await call("search_restaurants", max_price=maximum, limit=100, **f)
+        same = state.get("requested", "") if "same dish" in message.lower() else ""
+        result = await call(
+            "search_restaurants", query=same, max_price=maximum, limit=100, **f
+        )
+        if same:
+            result["dishes"] = [
+                d for d in result["dishes"] if same.lower() in d["name"].lower()
+            ]
         hits = [d for d in result["dishes"] if d["id"] != x["id"]]
         if not hits:
             return "No matching replacement fits. Your cart is unchanged. Would you like to review the price or spice limit?"
@@ -680,7 +834,10 @@ async def respond(message, call, state, emit, *, voice=False):
                 d["price"] if cheaper else -d["rating"],
             )
         )
-        state.update(options=hits[:3], focus=hits[0], filters=f)
+        state.update(
+            options=hits[:3], focus=hits[0], filters=f, list_revision=cart["revision"]
+        )
+        phase(state, "AWAITING_SELECTION")
         if lines and t.startswith(("replace", "swap")):
             return await edit(
                 mode="replace",
@@ -728,6 +885,12 @@ async def respond(message, call, state, emit, *, voice=False):
         x = lines[0]
         if t.startswith("double"):
             n = x["quantity"] * 2
+        if voice and n * x["price"] > state["budget"]:
+            phase(state, "AWAITING_CLARIFICATION")
+            state.pop("options", None)
+            return f"{n} would cost ₹{n * x['price']}. Your limit is ₹{state['budget']}. Keep {x['quantity']} or change the budget?"
+        if voice and n == x["quantity"]:
+            return await preview(cart)
         if n * x["price"] > state["budget"]:
             return "That exceeds your requested limit. What quantity would you like?"
         return await edit(dish_id=x["id"], mode="set", quantity=n)
@@ -896,6 +1059,9 @@ async def respond(message, call, state, emit, *, voice=False):
             r"\b(lunch|dinner|breakfast|jain|spicy|mild|vegetarian|teekha|tikha)\b", t
         )
         if plan.clarify and not broad and not browse and not automatic:
+            if voice and state.get("options"):
+                phase(state, "AWAITING_CLARIFICATION")
+                return "Which option did you mean? Say its number or dish name."
             return "What dish or cuisine sounds good to you?"
         # A model may echo broad preferences as a literal dish name.
         # Keep explicit dish words and apply restrictions via typed filters.
@@ -964,6 +1130,10 @@ async def respond(message, call, state, emit, *, voice=False):
     state["budget"] = cap
     state["option_units"] = n
     state["search"] = (query, cuisine)
+    state["requested"] = query
+    state["list_revision"] = cart["revision"]
+    state.pop("candidate", None)
+    phase(state, "SEARCHING")
     excluded = (
         {x["restaurant_id"] for x in (lines or state.get("options", [])[:1])}
         if elsewhere
@@ -992,6 +1162,12 @@ async def respond(message, call, state, emit, *, voice=False):
         if not result["dishes"]:
             return "No other restaurant matches those constraints. Would you like to try another dish?"
     if not result["dishes"]:
+        phase(state, "IDLE")
+        if voice and query:
+            state.pop("options", None)
+            avoid = ", ".join(filters.get("exclude_allergens", []))
+            extra = f" excluding {avoid}" if avoid else ""
+            return f"No open local {query} matches your food restrictions{extra} and ₹{available} limit for {n}. Would you like another category?"
         state.pop("options", None)
         if (rest or query or cuisine) and available >= n:
             fallback = await call(
@@ -1008,6 +1184,16 @@ async def respond(message, call, state, emit, *, voice=False):
             return "No matching dish fits. These alternatives keep your restrictions and budget. Would you like one?"
         return "No matching dish fits your city, food restrictions and limits. Can you adjust the budget or delivery limit?"
     hits = result["dishes"]
+    if voice and query:
+        hits.sort(
+            key=lambda d: (
+                d["name"].casefold() != query,
+                d["name"].casefold().split(" (")[0] != query,
+                -d["rating"],
+                d["eta_minutes"],
+                d["price"],
+            )
+        )
     if automatic:
         taste = state.get("taste", {})
 
@@ -1023,6 +1209,12 @@ async def respond(message, call, state, emit, *, voice=False):
 
         hits.sort(key=score, reverse=True)
     if browse:
+        if "cheaper" in t and not lines and state.get("options"):
+            hits = [
+                d
+                for d in hits
+                if d["price"] < min(i["price"] for i in state["options"])
+            ]
         if "cheaper" in t and lines:
             hits = [x for x in hits if x["price"] < min(i["price"] for i in lines)]
         if "faster" in t and lines:
@@ -1034,6 +1226,7 @@ async def respond(message, call, state, emit, *, voice=False):
                 if x["id"] not in {i["id"] for i in lines + state.get("options", [])}
             ]
         if not hits:
+            phase(state, "AWAITING_SELECTION")
             return (
                 "No matching alternative fits. Which flexible limit would you change?"
             )
@@ -1053,11 +1246,13 @@ async def respond(message, call, state, emit, *, voice=False):
         state["options"] = (
             list(distinct.values())[:3] if len(distinct) >= 3 else ranked[:3]
         )
+        phase(state, "SHOWING_OPTIONS")
         if voice:
             state["focus"] = min(state["options"], key=lambda d: d["eta_minutes"])
         if emit:
             await emit({"options": state["options"]})
         state["option_units"] = n
+        phase(state, "AWAITING_SELECTION")
         return "Here are eligible options. Your cart is unchanged. Which dish would you like?"
     x = hits[0]
     state["options"] = hits[:3]

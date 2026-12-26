@@ -1,5 +1,7 @@
 # Talk to Genie · 26 December 2026
 
+See [the current selection report and demo](VOICE_SELECTION.md). The staging links and measurements below describe earlier builds.
+
 [Voice staging](https://twiggy-genie-voice-stage.onrender.com/) · [Demo steps](DEMO.md) · [Code under test](https://github.com/tharunmudavath123/twiggy-genie/commit/051ca6a82e65f4da3b997c55ff02da3770a04b72) · [CI](https://github.com/tharunmudavath123/twiggy-genie/actions/runs/51901561548)
 
 ## Follow-up release

@@ -147,6 +147,7 @@ with db() as c:
  CREATE TABLE IF NOT EXISTS contributions(invite TEXT, guest INTEGER REFERENCES users(id),dish TEXT,PRIMARY KEY(invite,guest,dish));
  CREATE TABLE IF NOT EXISTS events(order_id TEXT REFERENCES orders(id),status TEXT,at REAL,PRIMARY KEY(order_id,status));
  CREATE TABLE IF NOT EXISTS tastes(owner INTEGER PRIMARY KEY REFERENCES users(id),settings TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS conversations(session_hash TEXT PRIMARY KEY,context TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS transcript(session_hash TEXT PRIMARY KEY,entries TEXT NOT NULL);
  CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
  CREATE INDEX IF NOT EXISTS invite_expiry ON invites(expires);

@@ -363,3 +363,40 @@ body:has(#studio[open]) {
   box-shadow: inset 0 0 0 1px #c94a0b;
   background: #fff6ee;
 }
+#studio .vIndex {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffebd9;
+  color: #903100;
+  font-weight: 800;
+}
+#studio .vFocused .vIndex {
+  background: #a93600;
+  color: white;
+}
+#studio .vHint,
+#interruptChoice {
+  font-size: 13px;
+  font-weight: 650;
+  color: #543962;
+}
+#interruptChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#studio #vInterrupt {
+  accent-color: #bc4109;
+  width: 18px;
+  min-height: 24px;
+}
+#studio .vFood > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#studio[data-conversation="AWAITING_CONFIRMATION"] #vApproval {
+  border: 1px solid #ec955d;
+}

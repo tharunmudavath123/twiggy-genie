@@ -31,7 +31,10 @@ def config():
         "whisper": bool(groq_key()),
         "device_fallback": os.getenv("LOCAL_SPEECH") == "1",
         "local": bool(
-            os.getenv("VOSK_PATH") and Path(os.environ["VOSK_PATH"]).is_dir()
+            any(
+                os.getenv(key) and Path(os.environ[key]).is_dir()
+                for key in ("LOCAL_WHISPER_PATH", "VOSK_PATH")
+            )
         ),
         "tts": httpx.URL(os.environ["VOICE_TTS_URL"]).host
         if os.getenv("VOICE_TTS_URL", "").startswith("https://")
@@ -62,6 +65,16 @@ async def warm_speech():
 
 @lru_cache(1)
 def _model():
+    if path := os.getenv("LOCAL_WHISPER_PATH"):
+        from faster_whisper import WhisperModel
+
+        return WhisperModel(
+            path,
+            device="cpu",
+            compute_type="int8",
+            cpu_threads=2,
+            local_files_only=True,
+        )
     from vosk import Model, SetLogLevel
 
     SetLogLevel(-1)
@@ -69,6 +82,26 @@ def _model():
 
 
 def local_decode(raw):
+    if os.getenv("LOCAL_WHISPER_PATH"):
+        import numpy as np
+
+        audio = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768
+        segments, _ = model().transcribe(
+            audio,
+            language="en",
+            beam_size=3,
+            temperature=0,
+            condition_on_previous_text=False,
+            initial_prompt="Indian menu: masala dosa, Mysore masala dosa, paneer, idli, biryani, rupees.",
+        )
+        # Model scores aren't calibrated recognition confidence. Require review.
+        return dict(
+            text=" ".join(s.text.strip() for s in segments),
+            confidence=None,
+            language="en",
+            source="local",
+            review=True,
+        )
     from vosk import KaldiRecognizer
 
     rec = KaldiRecognizer(model(), 16000)
@@ -269,6 +302,16 @@ def voice_command(msg, state):
         ):
             return "yes"
         raise ValueError("Please use the visible approval button.")
+    from selection import PHASES, resolve, corrections
+
+    if (
+        not ticket
+        and state.get("phase") in PHASES
+        and resolve(corrections(t), state) is not None
+    ):
+        if v.source in ("review", "card") or (v.confidence or 0) >= 0.83:
+            return msg.text
+        raise ValueError("Please review the dish before adding it.")
     if re.match(
         r"^(?:yes|haan|han|ha|confirm|maybe|wait|cancel that|not yet|हाँ|हां|పుష్టి|అవును|ఖరారు|place it|okay|ok)\b",
         t,

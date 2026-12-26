@@ -11,7 +11,12 @@ with sync_playwright() as p:
     t.add_init_script("""window.tracks=[]; window.answers=0;
     navigator.mediaDevices.getUserMedia=async()=>{
       if(window.denied)throw new DOMException('denied','NotAllowedError');
-      const stream=new AudioContext().createMediaStreamDestination().stream;
+      const ctx=new AudioContext(), dest=ctx.createMediaStreamDestination(),stream=dest.stream;
+      if(window.trigger) {
+        stream.getAudioTracks()[0].getSettings=()=>({echoCancellation:true});
+        const tone=ctx.createOscillator();tone.connect(dest);tone.start();tone.stop(ctx.currentTime+1);
+        window.trigger=false;
+      }
       tracks.push(...stream.getTracks());return stream
     };
     window.SpeechRecognition=class {
@@ -71,6 +76,7 @@ with sync_playwright() as p:
     t.evaluate("say('not yet')")
     wait("LISTENING")
     assert not t.is_visible("#vApproval")
+    t.set_viewport_size(dict(width=390, height=844))
     t.click("#vSound")
     count = t.evaluate("answers")
     t.evaluate("say('clear cart')")
@@ -79,14 +85,42 @@ with sync_playwright() as p:
     wait("LISTENING")
     names = t.locator("#vChoices .vFood strong").all_text_contents()
     assert len(names) > 1 and all("Dosa" in n for n in names)
-    t.evaluate("say('the second one')")
-    wait("LISTENING")
+    t.evaluate("""() => {
+      const segment=(transcript,final)=>Object.assign([{transcript,confidence:.99}],{isFinal:final});
+      const r=rec, done=r.onend;
+      r.onresult({resultIndex:0,results:[segment("the",true),segment("sec",false)]});
+      if(vHeard.textContent!=="the sec")throw Error("missing interim");
+      r.onresult({resultIndex:1,results:[segment("second one",true)]});
+      if(vHeard.textContent!=="the second one")throw Error("truncated transcript");
+      done(); done();
+    }""")
+    wait("AWAITING_CONFIRMATION")
+    assert names[1] in t.inner_text("#vCart")
+    assert "1 ×" in t.inner_text("#vCart")
     t.click("#vChoices .vFood")
     wait("AWAITING_CONFIRMATION")
     assert names[1] in t.inner_text("#vCart")
     assert t.evaluate("answers") == count
     assert "button" in t.inner_text("#vCode")
     t.click("#vSound")
+    t.evaluate("window.hold=true;say('keep it one')")
+    wait("SPEAKING")
+    assert t.is_visible("#vApproval") and t.is_disabled("#vYes")
+    t.click("#vSpeak")
+    wait("AWAITING_CONFIRMATION")
+    assert "button" in t.inner_text("#vCode")
+    t.evaluate("window.hold=false")
+    t.click("#vYes")
+    t.wait_for_function("vReply.textContent.includes('Order placed')")
+    wait("LISTENING")
+    assert t.locator("#vCart .vFood").count() == 0
+    t.evaluate("vInterrupt.checked=true;window.trigger=true;window.hold=true;say('show dosa')")
+    wait("SPEAKING")
+    wait("LISTENING")
+    assert t.evaluate("window.cancelled && !window.trigger")
+    t.evaluate("say('first one')")
+    wait("INTERRUPTED")
+    assert t.is_visible("#vReview") and not t.locator("#vCart .vFood").count()
     t.click("#vEnd")
     assert t.evaluate("tracks.every(x=>x.readyState==='ended') && rec.stopped")
     t.evaluate("window.SpeechRecognition=window.webkitSpeechRecognition=undefined")

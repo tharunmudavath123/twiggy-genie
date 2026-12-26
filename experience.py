@@ -101,7 +101,14 @@ def allowed(p, session, restaurant="", include_closed=False):
 
 
 def session(request):
-    return states.get(digest(request.state.token), {})
+    key = digest(request.state.token)
+    if key not in states:
+        with db() as c:
+            row = c.execute(
+                "SELECT context FROM conversations WHERE session_hash=?", (key,)
+            ).fetchone()
+        states.setdefault(key, json.loads(row[0]) if row else {})
+    return states[key]
 
 
 @router.get("/api/discovery")
@@ -203,6 +210,7 @@ def discover(request: Request, q: str = "", restaurant: str = "", offset: int = 
 
 
 class Meal(BaseModel):
+    complete: bool = False
     people: int = Field(2, ge=1, le=12)
     budget: int = Field(500, ge=1, le=100000)
     minutes: int = Field(180, ge=1, le=600)
@@ -239,6 +247,7 @@ def optimize(p, s, m, taste, guests=()):
 
     cap = min(p.budget, s.get("cap", p.budget), m.budget)
     avoid = normalize(m.avoid)
+    sides = defaultdict(list)
     groups = defaultdict(list)
     for x in allowed(p, s, m.restaurant):
         rid = x["restaurant_id"]
@@ -251,6 +260,8 @@ def optimize(p, s, m, taste, guests=()):
             and all(safe(x, g.diet, g.allergens) for g in guests)
         ):
             role = course(x)
+            if m.complete and role in ("beverage", "starter", "side"):
+                sides[rid].append(dict(x, course=role))
             if sweet and role != "dessert":
                 continue
             if not sweet and role not in ("main", "breakfast"):
@@ -303,6 +314,25 @@ def optimize(p, s, m, taste, guests=()):
             if not beam:
                 break
         for ids, (total, eta, rating, bonus) in beam.items():
+            if m.complete:
+                for roles in [("side", "starter"), ("beverage",)]:
+                    extra = min(
+                        (
+                            d
+                            for d in sides[rid]
+                            if d["course"] in roles and total + d["price"] <= cap
+                        ),
+                        key=lambda d: (d["price"], -d["rating"]),
+                        default=None,
+                    )
+                    if extra:
+                        i = extra["id"]
+                        ids = ids + (i,)
+                        lookup[i] = extra
+                        bases[i] = base_name(extra)
+                        total += extra["price"]
+                        eta = max(eta, extra["eta_minutes"])
+                        rating += extra["rating"]
             solutions.append(
                 dict(
                     items=[
@@ -311,7 +341,7 @@ def optimize(p, s, m, taste, guests=()):
                     total=total,
                     eta=eta,
                     remaining=cap - total,
-                    rating=round(rating / m.people, 2),
+                    rating=round(rating / len(ids), 2),
                     people=m.people,
                     preference=bonus,
                     variety=len({bases[i] for i in ids}),
@@ -428,7 +458,27 @@ async def select(request: Request, a: Selection):
             raise HTTPException(409, str(e))
         s.pop("ticket", None)
         if not a.items:
+            turns = s.get("_turns", [])
+            restrictions = {
+                k: v
+                for k, v in s.get("filters", {}).items()
+                if k in ("diet", "veg", "exclude_allergens")
+            }
             s.clear()
+            s["filters"] = restrictions
+            s["_turns"] = turns
+        s.update(
+            revision=result.revision,
+            selected=[x.model_dump() for x in result.items],
+            phase="IDLE",
+        )
+        for attr in ("options", "candidate", "focus", "_challenge"):
+            s.pop(attr, None)
+        with db() as c:
+            c.execute(
+                "INSERT INTO conversations VALUES(?,?) ON CONFLICT(session_hash) DO UPDATE SET context=excluded.context",
+                (key, json.dumps({k: v for k, v in s.items() if k != "taste"})),
+            )
         return result
 
 
@@ -465,7 +515,8 @@ def plans_for_chat(t, s):
         if re.search(r"(?:no |without |avoid |allergic to )" + x, t)
     ]
     m = Meal(
-        people=int(count),
+        complete="complete meal" in t,
+        people=int(count) if people or "complete meal" not in t else 1,
         budget=p.budget,
         minutes=int(eta[1]) if eta else 180,
         avoid=avoid,

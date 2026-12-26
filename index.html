@@ -7,7 +7,12 @@
       content="width=device-width, interactive-widget=resizes-content, initial-scale=1"
     />
     <title>Twiggy Genie • Food ordering</title>
-    <link rel="preload" as="image" href="/assets/hero.webp" fetchpriority="high" />
+    <link
+      rel="preload"
+      as="image"
+      href="/assets/hero.webp"
+      fetchpriority="high"
+    />
     <link rel="stylesheet" href="/assets/style.css" />
     <script defer src="/assets/ui.js"></script>
     <link rel="stylesheet" href="/assets/explore.css" />
@@ -600,13 +605,18 @@
           ></canvas>
           <h2 id="vStatus" role="status">What sounds good?</h2>
           <div id="vConsent">
+            <label id="interruptChoice"
+              ><input type="checkbox" id="vInterrupt" /> Stop replies when I
+              speak</label
+            >
             <p id="vPrivacy"></p>
             <button id="vGo" class="vPrimary">
               Allow &amp; start listening
             </button>
           </div>
           <p id="vHeard"></p>
-          <p id="vReply"></p>
+          <p id="vReply" aria-live="polite"></p>
+          <button hidden id="vFallback"></button>
           <div id="vReview" hidden>
             <input
               id="vEdit"

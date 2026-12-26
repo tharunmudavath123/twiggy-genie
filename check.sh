@@ -6,6 +6,7 @@ unset LLM_API_KEY DATABASE_URL REQUIRE_POSTGRES EVAL_BASE
 export REPORT="${REPORT:-$dir/check.json}"
 python -m unittest
 python -m unittest voice_tests
+python -m unittest selection_tests
 python -m uvicorn app:app --port 8000 >"$dir/server.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" || true; rm -rf "$dir"' EXIT
