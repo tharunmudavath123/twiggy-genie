@@ -20,6 +20,7 @@ from mcp.client.streamable_http import streamable_http_client
 from pydantic import BaseModel, Field
 
 from agent import respond
+from storefront import display
 from speech import (
     router as speech_router,
     VoiceTurn,
@@ -183,8 +184,10 @@ def logout(request: Request):
 @app.post("/api/tools/{name}")
 async def commerce_api(name: str, args: dict):
     try:
+        if name == "search_restaurants":
+            args.setdefault("min_spice", 0)
         _, structured = await mcp.call_tool(name, args)
-        return structured
+        return display(structured)
     except Exception as e:
         message = str(e).split(": ", 1)[-1]
         code = message.partition(":")[0]
@@ -289,6 +292,8 @@ async def chat(msg: Message, request: Request):
                             raise ValueError(
                                 "Too many steps. Please try a simpler request."
                             )
+                        if name == "search_restaurants":
+                            args.setdefault("min_spice", 0)
                         started = time.monotonic()
                         public = {
                             k: v
@@ -332,7 +337,7 @@ async def chat(msg: Message, request: Request):
                         logging.info(json.dumps(event))
                         if r.isError:
                             raise ValueError(r.content[0].text.split(": ", 1)[-1])
-                        return r.structuredContent
+                        return display(r.structuredContent)
 
                     try:
                         if msg.approval and msg.approval != digest(
@@ -552,7 +557,7 @@ def history():
             "SELECT id FROM orders WHERE user=? ORDER BY created DESC LIMIT 8",
             (uid.get(),),
         ).fetchall()
-    return [track_order(row["id"]) for row in ids]
+    return [display(track_order(row["id"]).model_dump()) for row in ids]
 
 
 windows = defaultdict(deque)

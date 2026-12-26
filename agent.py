@@ -5,6 +5,7 @@ import time
 
 from commerce import D, R, normalize, safe
 from planner import extract
+from storefront import split_shop
 from selection import resolve, corrections, clarify, phase, PHASES
 
 
@@ -167,6 +168,9 @@ async def respond(message, call, state, emit, *, voice=False):
     started = time.perf_counter()
     t = message.lower().strip().strip("!.? ")
     t = t.rstrip("।").replace("’", "'").replace("i'm allergic", "i am allergic")
+    rest, t = split_shop(t)
+    if rest and not t:
+        t = "show options"
     t = canonical(corrections(t))
     if voice:
         t = {
@@ -814,8 +818,8 @@ async def respond(message, call, state, emit, *, voice=False):
         if cheaper:
             maximum = min(maximum, x["price"] - 1)
         else:
-            f.update(min_spice=1, max_spice=x["spice_level"] - 1)
-        if maximum < 1 or f.get("max_spice", 5) < 1:
+            f.update(min_spice=0, max_spice=x["spice_level"] - 1)
+        if maximum < 1 or f.get("max_spice", 5) < 0:
             return "No matching replacement fits. Your cart is unchanged."
         same = state.get("requested", "") if "same dish" in message.lower() else ""
         result = await call(
@@ -955,11 +959,11 @@ async def respond(message, call, state, emit, *, voice=False):
     if plan.spice == "hot":
         filters.update(min_spice=4, max_spice=5)
     elif plan.spice == "mild":
-        filters.update(min_spice=1, max_spice=2)
+        filters.update(min_spice=0, max_spice=2)
     if "less spicy" in t:
-        filters.update(min_spice=1, max_spice=old["spice_level"] - 1 if old else 2)
+        filters.update(min_spice=0, max_spice=old["spice_level"] - 1 if old else 2)
     elif re.search(r"not spicy|mild|kam teekha", t):
-        filters.update(min_spice=1, max_spice=2)
+        filters.update(min_spice=0, max_spice=2)
     elif re.search("spicy|teekha|tikha", t):
         filters.update(min_spice=4, max_spice=5)
     if "jain" in t:
@@ -1012,14 +1016,6 @@ async def respond(message, call, state, emit, *, voice=False):
             x
             for x in sorted({r["cuisine"] for r in R.values()})
             if x.lower().rstrip("s") in t
-        ),
-        "",
-    )
-    rest = next(
-        (
-            r["id"]
-            for r in R.values()
-            if re.search(r"\b" + re.escape(r["name"].lower()) + r"\b", t)
         ),
         "",
     )

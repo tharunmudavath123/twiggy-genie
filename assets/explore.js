@@ -540,7 +540,7 @@ function optimizer() {
   const people = input(form, "People", "number", 2),
     budget = input(form, "Total ₹", "number", profile.budget),
     minutes = input(form, "Within minutes", "number", 45),
-    spice = dropdown(form, "Min. spice", [1, 2, 3, 4, 5]),
+    spice = dropdown(form, "Min. spice", [0, 1, 2, 3, 4, 5]),
     diet = dropdown(form, "Also require", [
       "Profile",
       "veg",

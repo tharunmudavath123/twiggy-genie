@@ -23,6 +23,7 @@ class Selection(unittest.TestCase):
         # Independent virtual client in each case, no shared rate-limit counters.
         self.enterContext(patch.dict("app.windows", clear=True))
         harness.Voice.setUp(self)
+
     say = harness.Voice.say
     options = harness.Voice.options
     approve = harness.Voice.approve
@@ -33,6 +34,67 @@ class Selection(unittest.TestCase):
 
     def tools(self):
         return [e["tool"] for e in self.events if e.get("tool")]
+
+    def test_shop_names_follow_cuisine(self):
+        from commerce import R, MENUS
+        from storefront import NAMES, _GROUPS, split_shop, display
+
+        self.assertEqual(set(NAMES), set(R))
+        self.assertEqual(len(set(NAMES.values())), len(R))
+        for cuisine, shops in _GROUPS.items():
+            for number, label in shops.items():
+                rid = f"R{number:03}"
+                self.assertEqual(R[rid]["cuisine"], cuisine)
+                self.assertEqual(split_shop(label.lower())[0], rid)
+                self.assertEqual(split_shop(R[rid]["name"].lower())[0], rid)
+                for d in MENUS[rid]:
+                    web = display(dict(d, restaurant=R[rid]["name"]))
+                    self.assertEqual(web.pop("restaurant"), label)
+                    self.assertEqual(web, d)
+
+    def test_menu_includes_zero_spice(self):
+        from commerce import MENUS
+
+        expected = {d["id"] for d in MENUS["R031"] if d["veg_type"] == "veg"}
+        dishes = self.c.get("/api/discovery", params={"restaurant": "R031"}).json()[
+            "dishes"
+        ]
+        self.assertEqual({d["id"] for d in dishes}, expected)
+        self.assertTrue(any(d["spice_level"] == 0 for d in dishes))
+
+    def test_shop_search(self):
+        for term in ("Biryani", "Dosa", "Chaat"):
+            data = self.c.get("/api/discovery", params={"q": term}).json()
+            self.assertNotIn("R031", {r["id"] for r in data["restaurants"]})
+        for term in ("Mithai Express", "Biryani Express 31"):
+            data = self.c.get("/api/discovery", params={"q": term}).json()
+            self.assertEqual(
+                [r["name"] for r in data["restaurants"]], ["Mithai Express"]
+            )
+            self.assertTrue(data["dishes"])
+            self.assertTrue(all(d["restaurant_id"] == "R031" for d in data["dishes"]))
+
+    def test_storefront_to_receipt(self):
+        self.say("Show options from Dosa Corner")
+        choices = next(e["options"] for e in self.events if "options" in e)
+        self.assertTrue(all(d["restaurant_id"] == "R085" for d in choices))
+        p = self.say("First one")
+        self.assertEqual(p["summary"]["items"][0]["restaurant"], "Dosa Corner")
+        self.approve(p)
+        self.assertEqual(
+            self.c.get("/api/history").json()[0]["cart"]["items"][0]["restaurant"],
+            "Dosa Corner",
+        )
+
+    def test_eligible_cover(self):
+        data = self.c.get("/api/discovery").json()
+        for shop in data["restaurants"]:
+            menu = self.c.get(
+                "/api/discovery", params={"restaurant": shop["id"]}
+            ).json()
+            self.assertIn(shop["photo"], {d["name"] for d in menu["dishes"]})
+            if shop["id"] == "R085":
+                self.assertIn("Dosa", shop["photo"])
 
     def test_budget_recovery(self):
         self.start()

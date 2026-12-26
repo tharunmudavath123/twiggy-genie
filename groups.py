@@ -6,7 +6,8 @@ import time
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from commerce import D, Profile, R, account, db, digest, nonce, quote, safe, uid
+from storefront import NAMES
+from commerce import D, Profile, account, db, digest, nonce, quote, safe, uid
 
 router = APIRouter()
 
@@ -82,7 +83,7 @@ def contribute(data: Contribution):
                 "UPDATE users SET cart=?,revision=revision+1,ticket=NULL,stage=0 WHERE id=?",
                 (json.dumps(cart), owner["id"]),
             )
-        return {"restaurant": R[restaurant]["name"], "dishes": allowed}
+        return {"restaurant": NAMES[restaurant], "dishes": allowed}
 
 
 class Party(BaseModel):

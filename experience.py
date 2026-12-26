@@ -1,5 +1,6 @@
 """Profile-aware discovery, selection and bounded meal planning."""
 
+from storefront import NAMES, display
 from collections import Counter, defaultdict
 import json, time
 from fastapi import APIRouter, HTTPException, Request
@@ -89,13 +90,13 @@ def allowed(p, session, restaurant="", include_closed=False):
                 )
                 or filters.get("veg")
                 and d["veg_type"] != "veg"
-                or not filters.get("min_spice", 1)
+                or not filters.get("min_spice", 0)
                 <= d["spice_level"]
                 <= filters.get("max_spice", 5)
                 or d["price"] > cap
             ):
                 continue
-            x = dish(d, p)
+            x = display(dish(d, p))
             if x["eta_minutes"] <= filters.get("max_eta", 99999):
                 yield x
 
@@ -117,13 +118,23 @@ def discover(request: Request, q: str = "", restaurant: str = "", offset: int = 
         _, p, _ = account(c)
         taste = preferences(c)
     grouped = defaultdict(list)
+    term = q.casefold().strip()
     for x in allowed(p, session(request), restaurant, True):
         r = R[x["restaurant_id"]]
-        if (
-            q.casefold().strip()
-            in (r["name"] + " " + r["cuisine"] + " " + x["name"]).casefold()
+        # Only an exact legacy name may resolve a mismatched catalogue label.
+        if term == r["name"].casefold() or any(
+            term in label.casefold()
+            for label in (x["restaurant"], r["cuisine"], x["name"])
         ):
             grouped[r["id"]].append(x)
+
+    def covers(rid, items):
+        # Prefer the specialty on the sign, but only among eligible menu items.
+        for word in ("Dosa", "Biryani", "Salad", "Bowl"):
+            if word in NAMES[rid]:
+                return [d for d in items if word in d["name"]] or items
+        return items
+
     restaurants = []
     categories = {}
     eligible = []
@@ -134,11 +145,11 @@ def discover(request: Request, q: str = "", restaurant: str = "", offset: int = 
         restaurants.append(
             dict(
                 id=k,
-                name=r["name"],
+                name=NAMES[k],
                 rating=r["rating"],
                 cuisine=r["cuisine"],
                 open=r["is_open"],
-                photo=items[0]["name"],
+                photo=covers(k, items)[0]["name"],
                 km=items[0]["distance_km"],
                 eta=min(d["eta_minutes"] for d in items),
                 low=min(prices),
@@ -190,7 +201,7 @@ def discover(request: Request, q: str = "", restaurant: str = "", offset: int = 
         else:
             categories.pop(label)
     for r in restaurants:
-        items = grouped[r["id"]]
+        items = covers(r["id"], grouped[r["id"]])
         d = next((x for x in items if base_name(x) not in used), items[0])
         r["photo"] = d["name"]
         used.add(base_name(d))
@@ -215,7 +226,7 @@ class Meal(BaseModel):
     budget: int = Field(500, ge=1, le=100000)
     minutes: int = Field(180, ge=1, le=600)
     cuisine: str = ""
-    min_spice: int = Field(1, ge=1, le=5)
+    min_spice: int = Field(0, ge=0, le=5)
     diet: dietType = "nonveg"
     avoid: list[str] = []
     restaurant: str = ""
@@ -346,7 +357,7 @@ def optimize(p, s, m, taste, guests=()):
                     preference=bonus,
                     variety=len({bases[i] for i in ids}),
                     signature=tuple(sorted(bases[i] for i in ids)),
-                    restaurant=R[rid]["name"],
+                    restaurant=NAMES[rid],
                 )
             )
     selected = []
@@ -479,7 +490,7 @@ async def select(request: Request, a: Selection):
                 "INSERT INTO conversations VALUES(?,?) ON CONFLICT(session_hash) DO UPDATE SET context=excluded.context",
                 (key, json.dumps({k: v for k, v in s.items() if k != "taste"})),
             )
-        return result
+        return display(result.model_dump())
 
 
 @router.get("/api/messages")
@@ -521,7 +532,7 @@ def plans_for_chat(t, s):
         minutes=int(eta[1]) if eta else 180,
         avoid=avoid,
         diet="jain" if "jain" in t else "veg" if "veg" in t else "nonveg",
-        min_spice=4 if "spicy" in t else 1,
+        min_spice=4 if "spicy" in t else 0,
         cuisine="Desserts"
         if "dessert" in t
         else next((r["cuisine"] for r in R.values() if r["cuisine"].lower() in t), ""),
