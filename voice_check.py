@@ -223,6 +223,27 @@ with sync_playwright() as p:
     t.evaluate("s=>say(s)", "confirm, " + ", ".join(words[int(x)] for x in code))
     t.wait_for_function("vReply.textContent.includes('Order placed')")
     ended()
+    # Misheard speech from a recorded session must lead to a specific choice.
+    reopen()
+    t.evaluate("say('show dosa under 300')")
+    wait("LISTENING")
+    t.evaluate("say('Yes I would like to say Masala Dosa that is it')")
+    wait("LISTENING")
+    assert t.locator("#vChoices .vFood").count() == 2
+    assert t.locator("#vCart .vFood").count() == 0
+    t.evaluate("say('the regular one')")
+    wait("AWAITING_CONFIRMATION")
+    assert t.inner_text("#vCart strong") == "1 × Masala Dosa"
+    t.evaluate("""() => {
+      const r=rec;
+      r.onresult({results:[Object.assign([{transcript:"confirm"}],{isFinal:false})]});
+      r.onend();
+    }""")
+    wait("INTERRUPTED")
+    assert not t.is_visible("#vReview") and t.is_enabled("#vYes")
+    assert t.locator("#vCart .vFood").count() == 1
+    t.click("#vYes")
+    ended()
     # Fresh session with a low-confidence third choice and a separate approval.
     reopen()
     t.evaluate("say('show dosa under 300')")

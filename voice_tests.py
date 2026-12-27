@@ -251,9 +251,43 @@ class Voice(unittest.TestCase):
                 self.assertIsNone(result["confidence"])
                 self.assertEqual(result["source"], "local")
 
+    def test_recognized_size_followup(self):
+        self.say("Hey Jenny give me a dosa under 300")
+        p = self.say("Yes, I would like to say Masala Dosa, that's it.")
+        self.assertEqual(p["phase"], "AWAITING_CLARIFICATION")
+        self.assertFalse(any("tool" in e for e in self.events))
+        self.assertEqual(len(p["voice_choices"]), 2)
+        q = self.say("the regular one")
+        self.assertEqual(q["summary"]["items"][0]["name"], "Masala Dosa")
+        self.assertEqual([e["tool"] for e in self.events if "tool" in e],
+                         ["view_cart", "add_to_cart", "preview_order"])
+
+    def test_choose_another_preserves_food(self):
+        self.say("show dosa under 300")
+        q = self.say("To choose another")
+        self.assertTrue(q["voice_choices"])
+        self.assertTrue(all("dosa" in d["name"].lower() and d["price"] < 300
+                            for d in q["voice_choices"]))
+        self.assertFalse(any("tool" in e for e in self.events))
+
+    def test_acknowledgement_does_not_guess(self):
+        self.say("show dosa under 300")
+        q = self.say("Yes please do")
+        self.assertEqual(q["phase"], "AWAITING_CLARIFICATION")
+        self.assertEqual(len(q["voice_choices"]), 3)
+        self.assertFalse(any("tool" in e for e in self.events))
+
+    def test_uncertain_verb_no_cart_mutation(self):
+        self.say("show dosa under 300")
+        p = self.say("Yes I would like to say Masala Dosa large")
+        self.assertFalse(any("tool" in e for e in self.events))
+        self.assertEqual(p["phase"], "AWAITING_CLARIFICATION")
+        self.assertEqual(len(p["voice_choices"]), 1)
+
     def test_conversational_cart_selection(self):
         self.enterContext(patch.dict("app.windows", clear=True))
         for text, index in [
+            ("add the third one to cart now", 2),
             ("first 1", 0),
             ("second 1", 1),
             ("Can I have the first one?", 0),

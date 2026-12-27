@@ -67,7 +67,7 @@ def simple(t):
 # words from inside a target (quantities, negations and allergens matter).
 _REQUEST = re.compile(
     r"^(?:(?:i want|i need|i would like|i'd like) to "
-    r"(?:go with|order|add|take|choose|have|get|save)|"
+    r"(?:go with|order|add|take|choose|have|get|save|say)|"
     r"(?:i'll|i will|i ll|let me) (?:go with|have|take|get)|"
     r"can i (?:have|get|take)|could i (?:have|get)|"
     r"place (?:my |the )?order (?:of|with|for)|"
@@ -76,7 +76,7 @@ _REQUEST = re.compile(
     r"take|choose|select|add|put|order|get|of) "
 )
 _END = re.compile(
-    r" (?:please|for me|(?:and |to )?place (?:the |my )?order|"
+    r" (?:please|now|that's it|that is it|for me|(?:and |to )?place (?:the |my )?order|"
     r"(?:in|into|to) (?:my |the )?cart|(?:please )?add(?: it)?|"
     r"(?:cart (?:mein|me) )?add karo|chahiye|(?:cart lo )?add cheyyi)$"
 )
@@ -115,6 +115,9 @@ def resolve(t, s):
         return None
     if re.fullmatch(r"pick d\d{4}", raw):
         return [d for d in options if d["id"].lower() == raw[5:]]
+    if raw in ("yes please do", "yes do it", "that is fine go ahead"):
+        # A general acknowledgement cannot choose among multiple dishes.
+        return options
     phrase = target_words(t)
     if phrase in ("last", "second last", "second to last"):
         n = 1 if phrase == "last" else 2
@@ -155,6 +158,13 @@ def resolve(t, s):
     # Singular articles in a named request never imply an ordinal.
     if s.get("option_units", 1) == 1:
         phrase = re.sub(r"^(?:one|1) (?=[a-z])", "", phrase)
+    # The catalogue has both unlabelled and explicitly sized dishes.
+    # Only interpret "regular" as the unlabelled entry in a size clarification.
+    if s.get("clarification") and phrase in ("regular", "normal", "standard", "original"):
+        bases = {simple(d["name"].split(" (")[0]) for d in options}
+        explicit = [d for d in options if d["name"].lower().endswith(" (regular)")]
+        if len(bases) == 1 and not explicit:
+            return [d for d in options if " (" not in d["name"]]
     for d in options:
         raw = d["name"].lower()
         base = raw.split(" (")[0]

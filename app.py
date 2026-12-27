@@ -414,6 +414,12 @@ async def chat(msg: Message, request: Request):
                         else None,
                         "text": reply,
                         "phase": state.get("phase", "IDLE"),
+                        **({
+                            "voice_choices": state.get("options", [])[:3],
+                            "voice_edit": "cart_action" in state,
+                        } if msg.voice and state.get("phase") in (
+                            "AWAITING_SELECTION", "AWAITING_CLARIFICATION"
+                        ) and not ticket and not state.get("meal_choices") else {}),
                         "intent_ms": state.get("intent_ms"),
                         "requested": state.get("requested", ""),
                         "resolution_ms": round(

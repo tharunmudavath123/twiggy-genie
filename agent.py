@@ -403,6 +403,10 @@ async def respond(message, call, state, emit, *, voice=False):
                 state.pop(key, None)
             phase(state, "IDLE")
             return "Selection cancelled. Nothing ordered."
+    if voice and state.get("phase") in PHASES and re.fullmatch(
+        r"(?:(?:i would like|i want) )?(?:to )?(?:choose|chose|show me) another(?: one| option)?", t
+    ):
+        t = "show more"
     navigation = await navigate(t, state, emit, voice)
     if navigation:
         return navigation
@@ -489,6 +493,16 @@ async def respond(message, call, state, emit, *, voice=False):
         if len(state["options"]) == 1:
             return "Do you mean " + state["options"][0]["name"] + "?"
         return clarify(state["options"])
+    # A misheard verb may identify a dish, but cannot authorize adding it.
+    heard_name = voice and re.search(r"\blike to (?:say|save) ", t)
+    if choice and len(choice) == 1 and heard_name:
+        state["options"] = choice
+        state["clarification"] = [choice[0]["id"]]
+        phase(state, "AWAITING_CLARIFICATION")
+        state.pop("focus", None)
+        if emit:
+            await emit({"shortlist": choice})
+        return "Did you mean " + choice[0]["name"] + "? Say add it or tap the dish."
     if choice is not None and len(choice) != 1:
         if choice:
             state["options"] = choice

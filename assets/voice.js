@@ -785,7 +785,12 @@
     $("vEdit").value = text;
     $("vReview").hidden = false;
     $("vReview").scrollIntoView({block:"nearest"});
-    if (silent || pending || engine() !== "browser" || reviewAttempts >= 1) return;
+    if (pending) {
+      showApproval();
+      $("vApproval").scrollIntoView({block:"nearest"});
+      return;
+    }
+    if (silent || engine() !== "browser" || reviewAttempts >= 1) return;
     reviewAttempts++;
     const id = seq;
     delay = setTimeout(() => {
@@ -824,6 +829,14 @@
       voiceDraft = true;
       $("input").value = text;
       $("input").focus();
+      return;
+    }
+    // A clipped approval must never go through the editable chat route.
+    if (pending && (review || interrupted) && /^(?:yes|confirm|पुष्टि|ఖరారు|[0-9])/i.test(text)) {
+      interrupted = false;
+      showApproval();
+      state("INTERRUPTED", "I missed part of that. Review your order, then tap the approval button or resume the mic.");
+      $("vApproval").scrollIntoView({block:"center"});
       return;
     }
     if (
@@ -885,7 +898,8 @@
       ) {
         if (!silent && engine() === "browser" && pending.read && pending.challenge && reviewAttempts++ < 1) {
           const digits = pending.challenge.split("").join(", ");
-          speak(localized("To approve, say confirm, then ", "पुष्टि बोलें, फिर ", "ఖరారు అని చెప్పి ") + digits + ".", true);
+          $("vReply").textContent = "Still in your cart. Say the confirmation phrase below or tap Confirm order.";
+          speak(localized("Your order is still pending. Say confirm, then ", "पुष्टि बोलें, फिर ", "ఖరారు అని చెప్పి ") + digits + ".", true);
         } else {
           $("vApproval").scrollIntoView({block:"center"});
           state("INTERRUPTED", "Use the approval button or resume the mic to make a change.");
@@ -1129,6 +1143,12 @@
         response.phase,
       );
       if (!result.ready) forget();
+      // A clarification or safety response may have no new result event.
+      // Use the server's current choices, never stale cards from another turn.
+      if (picking && !options && !shortlist && !nearby && !plans && response.voice_choices?.length) {
+        shortlist = response.voice_choices;
+        cartEdit = response.voice_edit;
+      }
       $("vReply").textContent = result.ready
         ? "In your cart · " +
           money(response.summary.total) +
@@ -1200,6 +1220,15 @@
       paintCart();
       const choices = response.phase === "AWAITING_CLARIFICATION" && !cartEdit ? shortlist : options;
       last = spoken(result.answer, choices, pending?.summary);
+      if (response.phase === "AWAITING_CLARIFICATION" && !cartEdit &&
+          shortlist?.length && locale() === "en-IN" && lang() !== "mix") {
+        const names = shortlist.map(d => d.name);
+        if (names.length === 2 && names[0] !== names[1]) {
+          last = "Which did you mean? First, " + names[0] + ". Or second, " + names[1] + "?";
+        } else if (names.length === 1) {
+          last = result.answer;
+        }
+      }
       if (nearby) {
         last = nearby.restaurants.map((r, i) =>
           (i + 1) + ", " + r.name + ", " + r.km.toFixed(1) +
