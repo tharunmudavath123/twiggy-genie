@@ -1,5 +1,14 @@
 # System design
 
+## Data model and trade-offs
+
+The [ownership diagram](#logical-ownership) shows how profiles, sessions, order events and group invitations relate to catalogue IDs. The [approval sequence](#approval-sequence) shows the checkout boundary.
+
+- **One process and temporary SQLite.** Simple setup keeps the preview free. Local locks coordinate turns within a worker. Restarts can erase demo state. Durable hosting requires the PostgreSQL configuration and a verified migration.
+- **Bounded conversational memory.** Numbered choices resolve against the current ordered list. Ambiguity requires another turn, which prevents guessing a dish or portion.
+- **Separate recognition and authorization.** Speech services can mishear names and numbers. Review and single-use approvals add a step while protecting the cart and checkout.
+- **Deterministic actions and optional model extraction.** Common edits avoid network latency. Unrecognized phrases can require clarification. The backend enforces constraints even when a model proposes a search.
+
 ## Reference resolution and confirmation
 
 Hinglish normalization consumes delivery verbs such as “bhej do” together, preserving a leading “do” as a count of two. Negative delivery requests leave the cart unchanged. Sweet requests map to the Desserts category, with Jain and allergen constraints enforced through typed search filters and validated again at basket update. If the basket limit rules out the quantity, the response can show a lower bound computed from open, local, diet-compatible catalogue entries. Time and spice filters can further narrow those results.

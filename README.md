@@ -2,6 +2,40 @@
 
 Order from a six-city catalogue through a conversational web app or an authenticated MCP client. The app uses the same eight MCP tools as external assistants. Delivery, addresses and payments are simulated. Use fictitious personal information.
 
+## India AI Open · Round 2 submission
+
+[Open Twiggy Genie](https://twiggy-genie-voice-upgrade.onrender.com/) · [Readiness](https://twiggy-genie-voice-upgrade.onrender.com/readyz) · [Architecture and data model](ARCHITECTURE.md) · [Environment example](.env.example) · [Local setup](#run-in-github-codespaces-or-locally)
+
+### Test login and demo
+
+No shared password is required. A fresh private window automatically creates a guest session for Bengaluru with a vegetarian profile, peanut exclusion and ₹500 budget. Allow the free service time to wake up. To test account login, open the account menu, register a disposable test account with a unique password, then log in from another private session. Do not use real personal information.
+
+1. In Ask Genie, type “Show me dosa under ₹300”, then “Which is fastest?” and “Add the first one”.
+2. Inspect the basket, amount and delivery estimate. Choose whether to confirm the simulated order. In voice mode use the displayed approval phrase after the review or the approval button.
+3. In a new guest session, try “do masala dosa bhej do”. Two portions start at ₹544 in Bengaluru. Genie explains why the ₹500 budget prevents the addition.
+
+**Evaluator access.** Use [the service origin](https://twiggy-genie-voice-upgrade.onrender.com/) with `POST /api/eval/token` and Streamable HTTP at `/mcp`. The [external client instructions](#external-mcp-client) list the eight tool names and request examples.
+
+### Feature status
+
+| Area | Status and limitations |
+|---|---|
+| Search, cart and checkout | Implemented with server-side diet, allergen, price, restaurant and approval checks. Tracking and payments are simulated. |
+| Multilingual conversation | English, Hinglish and selected Hindi and Telugu expressions. Recognition quality varies. Review uncertain speech before sending. |
+| Voice | Browser recognition and speech output, optional English Whisper on the server and basic speech synthesis. Microphone access requires consent. |
+| Group orders and planning | Shared carts, meal suggestions, preferences and order tracking are available in the demo. |
+| Storage | The submitted demo uses temporary SQLite. PostgreSQL support requires a database connection. Restarting the demo can erase demo accounts and orders. |
+| Evaluation | The local run on application revision `180ead68ce50` passed 323 automated tests and 36 of 40 original intents with zero detected constraint violations. See [the evaluation notes](EVALUATION.md) for the four failures and separate recorded benchmarks. |
+
+### AI usage log
+
+| When | Tool and contributions | Verification |
+|---|---|---|
+| 25–26 December 2026 | ChatGPT and Codex assisted with implementation and debugging of the ordering interface, speech flow, MCP integration, safety checks and tests. | Local API, browser and SDK checks used disposable accounts. |
+| 27 December 2026 | Codex edited the application code, tests and documentation, investigated speech failures from a recording, and published preview revisions. | Regression tests included quantity, budget, speech clarification and approval handling. A fresh browser session loaded the deployed app. |
+| Runtime | An optional language model extracts structured search intent. Deterministic logic resolves displayed choices and checks orders. Whisper transcribes English audio when selected. | The recorded rules-only run used no language model calls. See [usage coverage](EVALUATION.md) for model-assisted results and incomplete pricing. |
+
+
 ## Preview checks · 27 December 2026
 
 The preview runs from [genie-reliability-20261225](https://github.com/tharunmudavath123/twiggy-genie/tree/genie-reliability-20261225). Review the [architecture](ARCHITECTURE.md), [Hinglish tests](test_extra.py), [voice tests](voice_tests.py) and [SDK probe](verify_remote.py) on this branch.
@@ -153,15 +187,11 @@ The web app uses menu-based display names across listings, chat, voice, cart and
 
 </details>
 
-**[Talk to Genie on free staging](https://twiggy-genie-voice-stage.onrender.com/)** · [Voice setup and results](VOICE.md)
-
-**[Try the live demo](https://twiggy-genie-z5il.onrender.com)** · [Health check](https://twiggy-genie-z5il.onrender.com/healthz)
-
-The free Singapore instance uses Groq for intent extraction with a local fallback and temporary storage. Allow time for startup after inactivity. Use `https://twiggy-genie-z5il.onrender.com/mcp` for Streamable HTTP. To create a disposable test token, follow the instructions under [External MCP client](#external-mcp-client) with `BASE=https://twiggy-genie-z5il.onrender.com`. Keep tokens private.
+[Voice setup and results](VOICE.md) · [Submitted demo](https://twiggy-genie-voice-upgrade.onrender.com/)
 
 [Set up a separate Render demo](https://render.com/deploy?repo=https://github.com/tharunmudavath123/twiggy-genie) · [Architecture](ARCHITECTURE.md) · [Recorded evaluation](hosted-final.json)
 
-[Release report](EVALUATION.md) · [Walkthrough and question bank](DEMO.md) · [Security](SECURITY.md) · [Readiness](https://twiggy-genie-z5il.onrender.com/readyz)
+[Release report](EVALUATION.md) · [Walkthrough and question bank](DEMO.md) · [Security](SECURITY.md) · [Readiness](https://twiggy-genie-voice-upgrade.onrender.com/readyz)
 
 ![Desktop discovery in Chromium](discovery.webp)
 
@@ -296,7 +326,7 @@ The model produces bounded intents and commerce produces the final text and card
 **Do not restart the current temporary instance to obtain a backup.** A redeploy can remove the SQLite source before migration begins. Obtain a verified snapshot with all writers stopped first. On a separately provisioned target, test the migration and account access. Set REQUIRE_POSTGRES=1 alongside DATABASE_URL on the new runtime to fail closed. Do not use that flag on a local SQLite test. Check the database expiry and maintain independent backups.
 
 
-Set DATABASE_URL in the web service secret manager to the internal database URL of a compatible PostgreSQL server. Do not put secrets in a repository or browser bundle. For a new database, startup creates the schema. To preserve an existing file, stop all writers first, set the target URL in a protected shell, then run `python migrate.py /absolute/path/to/twiggy.db`. This writes a private timestamped backup, imports to an empty target only and verifies row counts. Never run production migrations on a disposable test path. Restart the application and verify that [readiness](https://twiggy-genie-z5il.onrender.com/readyz) reports postgres. Use one worker for chat state. A free Render database is time-limited.
+Set DATABASE_URL in the web service secret manager to the internal database URL of a compatible PostgreSQL server. Do not put secrets in a repository or browser bundle. For a new database, startup creates the schema. To preserve an existing file, stop all writers first, set the target URL in a protected shell, then run `python migrate.py /absolute/path/to/twiggy.db`. This writes a private timestamped backup, imports to an empty target only and verifies row counts. Never run production migrations on a disposable test path. Restart the application and verify that [readiness](https://twiggy-genie-voice-upgrade.onrender.com/readyz) reports postgres. Use one worker for chat state. A free Render database is time-limited.
 
 ## Reproduction
 
