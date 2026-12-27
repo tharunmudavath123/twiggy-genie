@@ -7,6 +7,7 @@ from commerce import D, R, normalize, safe
 from planner import extract
 from storefront import split_shop
 from dialogue import (
+    nearby,
     normalize_food,
     navigate,
     entity,
@@ -194,6 +195,9 @@ async def respond(message, call, state, emit, *, voice=False):
         r"(?: now)?(?: please)?", t
     ):
         t = "preview"
+    restaurant_reply = await nearby(canonical(corrections(t)), state, call, emit, voice)
+    if restaurant_reply is not None:
+        return restaurant_reply
     t = normalize_food(t)
     t = {
         "delete that": "remove it",

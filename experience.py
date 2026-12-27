@@ -508,6 +508,7 @@ async def select(request: Request, a: Selection):
             "undo",
             "cart_action",
             "meal_choices",
+            "nearby_page",
             "clarification",
             "results",
             "requested",
@@ -516,7 +517,7 @@ async def select(request: Request, a: Selection):
         with db() as c:
             c.execute(
                 "INSERT INTO conversations VALUES(?,?) ON CONFLICT(session_hash) DO UPDATE SET context=excluded.context",
-                (key, json.dumps({k: v for k, v in s.items() if k != "taste"})),
+                (key, json.dumps({k: v for k, v in s.items() if k not in ("taste", "_profile")})),
             )
         return display(result.model_dump())
 

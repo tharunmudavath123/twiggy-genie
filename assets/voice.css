@@ -413,3 +413,31 @@ body:has(#studio[open]) {
 #studio #vChoices .vFood {
   scroll-margin-block: 80px 12px;
 }
+
+#thread .nearbyList {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+#thread .nearbyShop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: white;
+  color: #282329;
+  padding: 12px;
+  border: 1px solid #e8dfdb;
+  border-radius: 15px;
+  line-height: 1.45;
+}
+#thread .nearbyShop:hover { border-color: #ca4507; }
+#thread .nearbyShop .vIndex {
+  background: #ffebd9;
+  color: #903100;
+  padding: 6px 10px;
+  border-radius: 18px;
+}
+.nearbyShop small { display: block; }
+#thread .nearbyShop small:last-child,
+#studio .nearbyShop small:last-child { color: #963309; font-weight: 650; }

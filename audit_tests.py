@@ -223,6 +223,55 @@ class Audit(unittest.TestCase):
         self.unchanged()
 
 
+    def shops(self, text):
+        p = self.say(text)
+        self.assertIsNone(p["summary"])
+        self.assertFalse(any(e.get("tool") in {"add_to_cart", "place_order"} for e in self.events))
+        return next(e["restaurants"] for e in self.events if "restaurants" in e)
+
+    def test_nearest_first(self):
+        for phrase in ("show me a nearby restaurants", "Hey Genie, show nearby restaurants",
+                       "restaurants near me", "find restaurants around me", "nearby restaurants dikhao"):
+            with self.subTest(phrase=phrase):
+                rows = self.shops(phrase)
+                self.assertEqual(len(rows), 3)
+                self.assertEqual(rows, sorted(rows, key=lambda r: r["km"]))
+                self.assertTrue(all(R[r["id"]]["is_open"] and R[r["id"]]["city"] == "Bengaluru" for r in rows))
+
+    def test_open_then_select(self):
+        rows = self.shops("show nearby restaurants")
+        self.assertIsNone(self.say("second one")["summary"])
+        dishes = next(e["options"] for e in self.events if "options" in e)
+        self.assertTrue(all(d["restaurant_id"] == rows[1]["id"] for d in dishes))
+        self.assertEqual(self.say("third one")["summary"]["items"][0]["id"], dishes[2]["id"])
+
+    def test_coordinates_and_zero_spice(self):
+        shop = R["R031"]
+        self.profile(city=shop["city"], diet="veg", budget=500, allergens=[],
+                     lat=shop["lat"], lng=shop["lng"])
+        row = self.shops("restaurants near me")[0]
+        self.assertEqual((row["id"],row["km"]), ("R031",0))
+        self.say("Open " + row["name"])
+        self.assertTrue(all(x["restaurant_id"] == row["id"] for x in next(e["options"] for e in self.events if "options" in e)))
+
+    def test_paging_restaurants(self):
+        first = self.shops("nearby restaurants")
+        more = self.shops("show more")
+        self.assertFalse({x["id"] for x in first} & {x["id"] for x in more})
+        self.assertEqual(self.shops("previous page"),first)
+
+    def test_no_matches(self):
+        p = self.say("show me nearby restaurants under 1")
+        self.assertIn("No open restaurants",p["text"])
+        self.assertIsNone(p["summary"])
+
+    def test_replaces_dish_context(self):
+        self.say("show me dosa")
+        self.shops("nearby restaurants")
+        self.assertIsNone(self.say("first one")["summary"])
+        self.assertFalse(any(e.get("tool") == "add_to_cart" for e in self.events))
+
+
 def case(group, values):
     def register(fn):
         for i, value in enumerate(values):

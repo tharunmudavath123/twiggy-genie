@@ -675,6 +675,20 @@ function setBusy(value) {
   if (value) $("status").textContent = "Updating your cart…";
   else statusLabel();
 }
+function restaurantChoices(root, event, choose) {
+  const list = node(root, "div", "", "contextActions nearbyList");
+  event.restaurants.forEach((shop, i) => {
+    const button = btn(list, "", () => choose("Open " + shop.name), "vFood nearbyShop");
+    node(button, "span", String(i + 1), "vIndex");
+    const info = node(button, "span");
+    node(info, "strong", shop.name);
+    node(info, "small", shop.cuisine + " · " + shop.km.toFixed(2) + " km · ★ " + shop.rating);
+    node(info, "small", "Open · View menu →");
+  });
+  const actions = node(list, "div", "", "row");
+  if (event.previous_restaurants) btn(actions, "Previous", () => choose("previous page"));
+  if (event.more_restaurants) btn(actions, "More restaurants", () => choose("show more restaurants"));
+}
 async function send(text, label = text, session = null) {
   if (busy || !text.trim()) return;
   retire();
@@ -749,6 +763,7 @@ async function send(text, label = text, session = null) {
           );
           trace.parentNode.append(answer);
         }
+        if (e.restaurants) restaurantChoices($("thread"), e, text => send(text));
         if (e.options) optionsCard(e.options, e.alternative);
         if (e.shortlist && !e.focus_id) optionsCard(e.shortlist, false, e.cart_edit);
         if (e.plans) for (const [i,plan] of e.plans.entries()) planCard($("thread"), {...plan, title: (i + 1) + ". " + plan.title});

@@ -1021,7 +1021,7 @@
     $("vChoices").replaceChildren();
     $("vReview").hidden = true;
     $("vPreview").hidden = true;
-    let placed = false, response,
+    let placed = false, response, nearby,
       options,
       shortlist,
       cartEdit,
@@ -1053,6 +1053,7 @@
             stamp("Tools", tools);
           }
           if (e.planner) stamp(e.planner, e.provider_ms || 0);
+          if (e.restaurants) nearby = e;
           if (e.options) options = e.options;
           if (e.shortlist) {
             shortlist = e.shortlist;
@@ -1097,6 +1098,10 @@
           money(response.summary.total) +
           " · Review your order below."
         : result.answer;
+      if (nearby) {
+        node($("vChoices"), "p", "Say a number to open a menu.", "vHint");
+        restaurantChoices($("vChoices"), nearby, text => turn(text, "review"));
+      }
       const visible = options || shortlist || [];
       if (visible.length > 1)
         node(
@@ -1159,6 +1164,12 @@
       paintCart();
       const choices = response.phase === "AWAITING_CLARIFICATION" && !cartEdit ? shortlist : options;
       last = spoken(result.answer, choices, pending?.summary);
+      if (nearby) {
+        last = nearby.restaurants.map((r, i) =>
+          (i + 1) + ", " + r.name + ", " + r.km.toFixed(1) +
+          localized(" kilometres", " किलोमीटर", " కిలోమీటర్లు")
+        ).join(". ") + localized(". Which menu would you like?", ". कौन सा मेन्यू दिखाऊँ?", ". ఏ మెనూ చూపించాలి?");
+      }
       if (plans?.length) last = plans.map((p,i) => (i+1) + ". " + p.title + ", " + p.total + " rupees.").join(" ") + " Which plan?";
       if (pending && engine() === "browser" && pending.challenge && !silent) {
         const digits = pending.challenge.split("").join(", ");
@@ -1168,7 +1179,7 @@
           " ఖరారు చేయడానికి ఖరారు అని చెప్పి ఈ అంకెలు చెప్పండి. "
         ) + digits + ".";
       }
-      if (visible.length > 1)
+      if (nearby || visible.length > 1)
         $("vChoices").scrollIntoView({block: "nearest"});
       if (silent) {
         showApproval();

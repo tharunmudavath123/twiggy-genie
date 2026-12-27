@@ -235,7 +235,7 @@ async def chat(msg: Message, request: Request):
                 state.setdefault("phase", "IDLE")
                 state["taste"] = preferences(c)
                 state["_profile"] = account(c)[1].model_dump(
-                    include={"diet", "allergens", "city"}
+                    include={"diet", "allergens", "city", "lat", "lng"}
                 )
             calls = 0
             began = time.monotonic()

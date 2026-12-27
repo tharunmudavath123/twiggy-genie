@@ -271,3 +271,126 @@ async def navigate(t, s, emit, voice):
     if emit:
         await emit({"options": s["options"]})
     return "Here are the earlier options." if back else "Here are more matching dishes."
+
+
+# A restaurant choice opens a menu. Only a subsequent dish choice may edit a cart.
+_NEAR = re.compile(
+    r"(?:(?:please|can you|could you|show me|show|list|find me|find|suggest|give me|"
+    r"recommend|what are|which are|are there|any|some|the|a|all|top|best|three|3) )*"
+    r"(?:(?:nearby|nearest|closest|near by|local|open|available|veg|vegetarian|"
+    r"south indian|north indian|chinese|biryani|street food|desserts|healthy|seafood) )*"
+    r"(?:restaurants?|restaurents?|restraunts?|places to eat|food places|eateries)"
+    r"(?: (?:near me|around me|nearby|near by|in my area|near my location|"
+    r"close to me|open now|open|please|dikhao|batao|chupinchu|"
+    r"(?:under|below|within|up to) ₹?\d+(?: rupees)?))*"
+)
+
+
+async def nearby(t, s, call, emit, voice):
+    from commerce import centers, distance
+    from selection import ORDINALS
+
+    t = " ".join(t.replace(",", " ").split())
+    t = re.sub(r"^(?:mere aas paas(?: ke)?|mere paas ke|naa daggara) ", "nearby ", t)
+    if t in ("आस पास के रेस्टोरेंट दिखाओ", "पास के रेस्टोरेंट दिखाओ",
+             "దగ్గర్లో రెస్టారెంట్లు చూపించు", "nearby restaurants दिखाओ"):
+        t = "nearby restaurants"
+    page = s.pop("nearby_page", None)
+    if page and s.get("phase") != "CHOOSING_RESTAURANT":
+        page = None
+    if _NEAR.fullmatch(t):
+        for key in ("ticket", "_challenge", "options", "candidate", "focus",
+                    "cart_action", "clarification", "meal_choices", "results",
+                    "search", "requested", "option_units", "list_revision"):
+            s.pop(key, None)
+        s["phase"] = "IDLE"
+        cart = await call("view_cart")
+        city = cart["city"]
+        profile = s.get("_profile", {})
+        coords = profile.get("lat") is not None
+        origin = (profile["lat"], profile["lng"]) if coords else centers[city]
+        basis = "your saved location" if coords else f"{city} city centre"
+        filters = s.setdefault("filters", {})
+        if re.search(r"\bveg(?:etarian)?\b", t):
+            filters["veg"] = True
+        limit = re.search(r"(under|below|within|up to) ₹?(\d+)", t)
+        if limit:
+            s["cap"] = int(limit[2]) - int(limit[1] in ("under", "below"))
+        cuisine = next((r["cuisine"] for r in R.values() if r["cuisine"].lower() in t), "")
+        result = await call("search_restaurants", cuisine=cuisine, limit=1,
+                            max_price=min(cart["budget"], s.get("cap", cart["budget"])),
+                            **filters)
+        # MCP returns all qualifying restaurants independently of the dish page.
+        shops = []
+        for r in result["restaurants"]:
+            if r["city"] != city or not r["is_open"]:
+                continue
+            loc = R[r["id"]]
+            km = distance(*origin, loc["lat"], loc["lng"])
+            shops.append(dict(id=r["id"], name=r["name"], cuisine=r["cuisine"],
+                              rating=r["rating"], km=round(km, 3)))
+        shops.sort(key=lambda r: (r["km"], -r["rating"], r["id"]))
+        if not shops:
+            return f"No open restaurants in {city} match your current filters and budget."
+        page = dict(rows=shops, start=0, basis=basis)
+    elif page:
+        shops = page["rows"]
+        start = page["start"]
+        visible = shops[start:start+3]
+        if t in ("show more", "more", "more options", "show more restaurants",
+                 "next page", "show me more", "aur dikhao"):
+            if start + 3 < len(shops):
+                page["start"] += 3
+            else:
+                s["nearby_page"] = page
+                if emit:
+                    await emit({"restaurants": visible})
+                return "These are the last nearby matches. Which menu would you like?"
+        elif t in ("go back", "previous page", "back", "previous"):
+            page["start"] = max(0, start - 3)
+        else:
+            ref = re.sub(r"^(?:show me |show |open |choose |select |take me to |the |menu (?:for|of) |restaurant |option |number )+", "", t)
+            ref = re.sub(r"(?: please| restaurant| one| option| menu|'s menu| wala)+$", "", ref)
+            idx = ORDINALS.get(ref)
+            if ref in ("nearest", "closest"):
+                idx = 0
+            if ref == "last":
+                idx = len(visible)-1
+            if idx is None:
+                idx = next((i for i, r in enumerate(visible)
+                            if r["name"].casefold() == ref), None)
+            if idx is None and t not in ("menu", "show menu", "show me the menu"):
+                s["phase"] = "IDLE"
+                return None
+            if idx is None or idx >= len(visible):
+                s["nearby_page"] = page
+                if emit:
+                    await emit({"restaurants": visible})
+                return "Which restaurant should I open? Choose a number from this list."
+            shop = visible[idx]
+            s["phase"] = "IDLE"
+            cart = await call("view_cart")
+            menu = await call("search_restaurants", restaurant_id=shop["id"], limit=100,
+                              max_price=min(cart["budget"], s.get("cap", cart["budget"])),
+                              **s.get("filters", {}))
+            dishes = menu["dishes"]
+            if not dishes:
+                return "This menu is no longer available under your current limits."
+            distinct = {}
+            for d in dishes:
+                distinct.setdefault(d["name"].split(" (")[0], d)
+            ordered = list(distinct.values()) + [d for d in dishes if d not in distinct.values()]
+            s.update(results=ordered, page=0, option_units=1, list_revision=cart["revision"],
+                     search=("", ""), requested="")
+            view(s, ordered[:3], voice)
+            if emit:
+                await emit({"options": s["options"]})
+            return f"Here’s the menu at {shop['name']}. Which dish would you like?"
+    else:
+        return None
+    s.update(nearby_page=page, phase="CHOOSING_RESTAURANT")
+    rows = page["rows"][page["start"]:page["start"]+3]
+    if emit:
+        await emit({"restaurants": rows, "more_restaurants": page["start"] + 3 < len(page["rows"]),
+                    "previous_restaurants": page["start"] > 0})
+    return f"Open restaurants by distance from {page['basis']}. Which menu would you like?"
