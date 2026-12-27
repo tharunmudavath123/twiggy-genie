@@ -618,6 +618,12 @@
           <p id="vHeard"></p>
           <p id="vReply" aria-live="polite"></p>
           <button hidden class="vPrimary" id="vReviewNow" aria-controls="vApproval">Review order</button>
+          <div id="vApproval" hidden>
+            <p id="vQuote"></p>
+            <b id="vCode"></b
+            ><button id="vYes" class="vPrimary">Confirm order</button
+            ><button id="vNo">Not yet</button>
+          </div>
           <button hidden id="vFallback"></button>
           <div id="vReview" hidden>
             <input
@@ -644,12 +650,6 @@
           <small id="vLeft"></small>
           <div id="vCart"></div>
           <div id="vGuard"></div>
-          <div id="vApproval" hidden>
-            <p id="vQuote"></p>
-            <b id="vCode"></b
-            ><button id="vYes" class="vPrimary">Confirm order</button
-            ><button id="vNo">Not yet</button>
-          </div>
           <div id="vChoices"></div>
           <button id="vPreview" hidden>Review my cart</button>
         </aside>

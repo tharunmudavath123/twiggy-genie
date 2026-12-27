@@ -63,60 +63,59 @@ def simple(t):
     return " ".join(re.sub(r"[,()!.?]", " ", t.lower()).split())
 
 
-def resolve(t, s):
-    options = s.get("options") or []
-    if not options:
-        return None
-    phrase = simple(t.replace("’", "'"))
-    # Strip only complete request wrappers. Leave restrictions and negatives
-    # in the phrase so they cannot resolve as a plain positional selection.
-    phrase = re.sub(r"^(?:(?:can you|could you|please) )+", "", phrase)
-    phrase = phrase.removesuffix(" please")
-    phrase = re.sub(
-        r"^(?:place (?:the |my )?order (?:with|for)|order) (?:option )?(?:the )?",
-        "add ", phrase,
-    )
-    phrase = re.sub(
-        r"^(?:the )?((?:first|second|third|1st|2nd|3rd) (?:one|option)) "
-        r"(?:to |and )?place (?:the |my )?order$", r"add \1", phrase
-    )
-    phrase = re.sub(
-        r"^(?:(?:i want|i would like|i'd like) to (?:order|add|take|choose)|"
-        r"i(?:'ll| will) go with|go ahead with|put|place (?:my |the )?order (?:of|for)) ",
-        "add ", phrase,
-    )
-    phrase = re.sub(r" (?:add )?(?:in|into|to) (?:my |the )?cart$", "", phrase)
-    phrase = re.sub(r" (?:cart (?:mein|me) add karo|cart lo add cheyyi)$", "", phrase)
-    phrase = re.sub(r"\b(?:option|item|dish) number ", "option ", phrase)
-    if phrase in ("cheapest", "fastest", "highest rated"):
-        return None
-    if re.fullmatch(r"pick d\d{4}", phrase):
-        return [d for d in options if d["id"].lower() == phrase[5:]]
-    if phrase in ("which one", "show more", "more", "more options"):
-        return None
-    phrase = re.sub(
-        r"^(?:yes|okay|haan) (?=that|this|the |i |place |add |go )", "", phrase
-    )
-    phrase = re.sub(
-        r"^(?:i would like to (?:have|save)|i'd like to (?:have|save)|i would like|i'd like|i want|i will take|i'll take|i ll take|let's go with|go with|give me|get me|take|choose|select|add|place the order (?:of|for)|order|of) ",
-        "",
-        phrase,
-    )
+# Parse request framing separately from the target. Never drop arbitrary
+# words from inside a target (quantities, negations and allergens matter).
+_REQUEST = re.compile(
+    r"^(?:(?:i want|i need|i would like|i'd like) to "
+    r"(?:go with|order|add|take|choose|have|get|save)|"
+    r"(?:i'll|i will|i ll|let me) (?:go with|have|take|get)|"
+    r"can i (?:have|get|take)|could i (?:have|get)|"
+    r"place (?:my |the )?order (?:of|with|for)|"
+    r"let's go with|go ahead with|go with|go for|"
+    r"i would like|i'd like|i want|i need|give me|get me|bring me|"
+    r"take|choose|select|add|put|order|get|of) "
+)
+_END = re.compile(
+    r" (?:please|for me|(?:and |to )?place (?:the |my )?order|"
+    r"(?:in|into|to) (?:my |the )?cart|(?:please )?add(?: it)?|"
+    r"(?:cart (?:mein|me) )?add karo|chahiye|(?:cart lo )?add cheyyi)$"
+)
+
+
+def target_words(text):
+    phrase = simple(text.replace("’", "'"))
+    phrase = re.sub(r"^(?:yes|okay|haan) (?=please |that|this|the |i |place |add |go )", "", phrase)
+    phrase = re.sub(r"^(?:(?:can you|could you|would you|please) )+", "", phrase)
+    phrase = _REQUEST.sub("", phrase)
+    # A short bounded chain permits “third one, add it to my cart please”.
+    for _ in range(4):
+        shorter = _END.sub("", phrase)
+        if shorter == phrase:
+            break
+        phrase = shorter
     phrase = re.sub(r"^(?:the |a |an )", "", phrase)
-    phrase = re.sub(
-        r" (?:please|to (?:my |the )?cart|add karo|chahiye|add cheyyi)$", "", phrase
-    )
-    phrase = re.sub(r"^(?:option|number|dish) ", "", phrase)
+    phrase = re.sub(r"^(?:(?:option|item|dish) (?:number )?|number )", "", phrase)
+    phrase = re.sub(r"^(first|second|third|last|1st|2nd|3rd) 1$", r"\1", phrase)
     phrase = re.sub(r" (?:wala|wali|one|option|dish|item)$", "", phrase)
-    phrase = {
-        "aakhri": "last",
-        "akhri": "last",
-        "आखिरी": "last",
-        "చివరిది": "last",
+    return {
+        "1st": "first", "2nd": "second", "3rd": "third",
+        "aakhri": "last", "akhri": "last", "आखिरी": "last", "చివరిది": "last",
         "one with highest rating": "highest rated",
         "one with the highest rating": "highest rated",
         "highest rating": "highest rated",
     }.get(phrase, phrase)
+
+
+def resolve(t, s):
+    options = s.get("options") or []
+    if not options:
+        return None
+    raw = simple(t)
+    if raw in ("cheapest", "fastest", "highest rated", "which one", "show more", "more", "more options"):
+        return None
+    if re.fullmatch(r"pick d\d{4}", raw):
+        return [d for d in options if d["id"].lower() == raw[5:]]
+    phrase = target_words(t)
     if phrase in ("last", "second last", "second to last"):
         n = 1 if phrase == "last" else 2
         return [options[-n]] if len(options) >= n else []
@@ -153,6 +152,9 @@ def resolve(t, s):
         return [d for d in options if d[field] == value]
     # Match whole names and complete portions. Never fuzzy-match free-form restrictions.
     matches = []
+    # Singular articles in a named request never imply an ordinal.
+    if s.get("option_units", 1) == 1:
+        phrase = re.sub(r"^(?:one|1) (?=[a-z])", "", phrase)
     for d in options:
         raw = d["name"].lower()
         base = raw.split(" (")[0]

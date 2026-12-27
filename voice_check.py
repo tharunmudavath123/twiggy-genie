@@ -223,6 +223,38 @@ with sync_playwright() as p:
     t.evaluate("s=>say(s)", "confirm, " + ", ".join(words[int(x)] for x in code))
     t.wait_for_function("vReply.textContent.includes('Order placed')")
     ended()
+    # Fresh session with a low-confidence third choice and a separate approval.
+    reopen()
+    t.evaluate("say('show dosa under 300')")
+    wait("LISTENING")
+    third = t.locator("#vChoices [data-dish]").nth(2).get_attribute("data-label")
+    t.evaluate("say('third one',.55)")
+    wait("INTERRUPTED")
+    assert t.inner_text("#vSubmit") == third
+    assert t.locator("#vCart .vFood").count() == 0
+    wait("LISTENING")
+    t.evaluate("say('add it')")
+    wait("AWAITING_CONFIRMATION")
+    assert t.locator("#vCart .vFood").count() == 1
+    assert third[4:] in t.inner_text("#vCart")
+    code = re.search(r"confirm (\d{4})", t.inner_text("#vCode"))[1]
+    t.evaluate("say('place my order')")
+    wait("AWAITING_CONFIRMATION")
+    assert code in t.inner_text("#vCode")
+    t.evaluate("""() => {
+      window.firstSegment=Object.assign([{transcript:'confirm',confidence:.99}],{isFinal:true});
+      window.codeRec=rec;
+      rec.onresult({results:[firstSegment]});
+    }""")
+    t.wait_for_timeout(1100)
+    assert t.evaluate("rec===codeRec && !rec.stopped")
+    t.evaluate("""digits => {
+      const tail=Object.assign([{transcript:digits,confidence:.99}],{isFinal:true});
+      rec.onresult({resultIndex:1,results:[firstSegment,tail]});
+      rec.onend();
+    }""",code)
+    t.wait_for_function("vReply.textContent.includes('Order placed')")
+    ended()
     reopen()
     t.evaluate("window.hold=true; say('show dosa under 300')")
     wait("SPEAKING")

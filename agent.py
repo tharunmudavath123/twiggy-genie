@@ -632,6 +632,10 @@ async def respond(message, call, state, emit, *, voice=False):
         return o["order_id"] + " · " + o["status"]
     cart = await call("view_cart")
     state["revision"] = cart["revision"]
+    if t == "preview" and not cart["items"] and active and state.get("options"):
+        if emit:
+            await emit({"shortlist": state["options"]})
+        return "Nothing is in your cart yet. Which option should I add?"
     if pending and t in ("add to cart", "add to my cart", "add to the cart"):
         return await preview(cart)
     if pending and t.startswith("pick ") and not active:

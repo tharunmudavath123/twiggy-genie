@@ -203,6 +203,7 @@
     $("vCode").textContent = "";
   }
   function finish() {
+    proposed = null;
     active = false;
     granted = false;
     stop();
@@ -732,7 +733,8 @@
           );
         const pause = +$("vPause").value;
         const quick = /^(?:(?:the )?(first|second|third|last) one|show more|not yet|option (?:one|two|three))\b[.!?]?$/i.test(final);
-        const silence = quick && pause === 700 ? 420 : pause + (trailing ? 950 : 0);
+        const partialCode = pending && /^(confirm|पुष्टि|ఖరారు)(?:[, -]+(?:[0-9]+|zero|one|two|three|four|five|six|seven|eight|nine))*[,. ]*$/i.test(final);
+        const silence = partialCode ? Math.max(1850, pause) : quick && pause === 700 ? 420 : pause + (trailing ? 950 : 0);
         const received = now();
         const settle = () => {
           if (!this.valid()) return;
@@ -766,18 +768,38 @@
     });
   }
   // Only invite a fresh utterance. Never forward a guess or replay a mutation.
-  function repeatRequest(text, message) {
+  let proposed = null;
+  function repeatRequest(text, message, uncertain = false) {
+    proposed = null;
+    const position = /^(?:add )?(?:the )?(first|second|third)(?: one| 1)?[.!?]?$/i.exec(text);
+    if (uncertain && position && picking && !pending && engine() === "browser") {
+      const index = ["first", "second", "third"].indexOf(position[1].toLowerCase());
+      const card = $("vChoices").querySelectorAll("[data-dish]")[index];
+      if (card?.dataset.label.startsWith("Add ")) {
+        proposed = {card, text};
+        message = card.dataset.label + "? Check the dish or repeat the number.";
+      }
+    }
+    $("vSubmit").textContent = proposed ? proposed.card.dataset.label : "Send edited request";
     state("INTERRUPTED", message);
     $("vEdit").value = text;
     $("vReview").hidden = false;
+    $("vReview").scrollIntoView({block:"nearest"});
     if (silent || pending || engine() !== "browser" || reviewAttempts >= 1) return;
     reviewAttempts++;
     const id = seq;
     delay = setTimeout(() => {
       if (id !== seq || $("vReview").hidden || document.activeElement === $("vEdit")) return;
-      speak(localized("Could you say that again?", "फिर से बोलेंगे?", "మళ్ళీ చెబుతారా?"), true);
+      speak(proposed ? localized(
+        "Did you mean " + proposed.card.dataset.label.slice(4) + "? Say add it, or say the number again.",
+        "नंबर फिर से बोलें या डिश चुनें।", "మళ్లీ నంబర్ చెప్పండి లేదా వంటకాన్ని ఎంచుకోండి."
+      ) : localized("Could you say that again?", "फिर से बोलेंगे?", "మళ్ళీ చెబుతారా?"), true);
     }, 850);
   }
+  $("vEdit").oninput = () => {
+    proposed = null;
+    $("vSubmit").textContent = "Send edited request";
+  };
   $("vEdit").onfocus = () => {
     if (!active || busy) return;
     stop();
@@ -828,6 +850,21 @@
       speak(last, true);
       return;
     }
+    if (proposed && /^(?:yes,? )?add (?:it|that)$/.test(command)) {
+      const {card, text: heard} = proposed;
+      if (!pending && picking && confidence >= 0.83 && engine() === "browser" &&
+          $("vChoices").contains(card) && $("vEdit").value === heard) {
+        card.click();
+      } else {
+        repeatRequest(text, "Tap the dish or say its number again.");
+      }
+      return;
+    }
+    if (proposed && /^(yes|okay|go ahead)$/.test(command)) {
+      state("INTERRUPTED", "Tap the dish or say its number again.");
+      return;
+    }
+    proposed = null;
     const sensitive =
       picking ||
       /\d|₹|clear|remove|replace|make it|double|groundnut|moongfali|जोड़|పల్లీ|అలెర్జీ|allerg|hundred|thousand|sau|nahi|without|exclude|मूंगफली|एलर्जी|వేరుశెనగ|अंडा|పాలు|peanut|nut|milk|dairy|gluten|soy|egg|shellfish|under|budget|add|two|three|four|first|second|third|rupee|cheyyi|karo|hata|रुप|జోడించు/i.test(
@@ -835,7 +872,8 @@
       );
     if (
       pending &&
-      /^(?:yes|ha|confirm|पुष्टि|ఖరారు|हाँ|అవును)/i.test(text) &&
+      (/^(?:yes|ha|confirm|पुष्टि|ఖరారు|हाँ|అవును)/i.test(text) ||
+        /^(?:please )?(?:go ahead|checkout|check out|(?:place|approve|submit) (?:my |this |the )?order)(?: please)?$/.test(command)) &&
       !/but|lekin|remove|wait|change/i.test(text)
     ) {
       if (
@@ -849,6 +887,7 @@
           const digits = pending.challenge.split("").join(", ");
           speak(localized("To approve, say confirm, then ", "पुष्टि बोलें, फिर ", "ఖరారు అని చెప్పి ") + digits + ".", true);
         } else {
+          $("vApproval").scrollIntoView({block:"center"});
           state("INTERRUPTED", "Use the approval button or resume the mic to make a change.");
         }
         return;
@@ -857,7 +896,7 @@
       (confidence != null && confidence < 0.65) ||
       (sensitive && (confidence == null || confidence < 0.83))
     ) {
-      repeatRequest(text, "Check what I heard before sending.");
+      repeatRequest(text, "Check what I heard before sending.", true);
       return;
     }
     turn(text, engine(), confidence);
@@ -882,11 +921,7 @@
             "दूसरी पुष्टि भी ज़रूरी होगी।",
             "మరోసారి నిర్ధారణ అవసరం.",
           )
-        : localized(
-            "Do you want to place this order?",
-            "क्या ऑर्डर कर दूँ?",
-            "ఆర్డర్ చేయాలా?",
-          );
+        : "";
       return (
         localized(
           `From ${r}. ${items}. Total ${price} rupees. Delivery to ${address} in about ${mins} minutes.`,
@@ -987,7 +1022,7 @@
     $("vYes").disabled = false;
     $("vYes").textContent = pending.summary.requires_second_confirmation
       ? "Approve first review"
-      : "Confirm order";
+      : "Confirm order · " + money(pending.summary.total);
     $("vCode").textContent =
       pending.read && engine() === "browser"
         ? "Say “" +
@@ -998,6 +1033,7 @@
         : "Use the button to approve.";
   }
   async function turn(text, source = "button", confidence = null) {
+    proposed = null;
     if (busy || !ui.open || !granted) return;
     reviewAttempts = 0;
     $("vFallback").hidden = true;
@@ -1179,6 +1215,8 @@
           " ఖరారు చేయడానికి ఖరారు అని చెప్పి ఈ అంకెలు చెప్పండి. "
         ) + digits + ".";
       }
+      if (pending && engine() !== "browser")
+        last += localized(" Tap the approval button after review.", " जाँच कर बटन दबाएँ।", " చూసి బటన్ నొక్కండి.");
       if (nearby || visible.length > 1)
         $("vChoices").scrollIntoView({block: "nearest"});
       if (silent) {

@@ -254,6 +254,16 @@ class Voice(unittest.TestCase):
     def test_conversational_cart_selection(self):
         self.enterContext(patch.dict("app.windows", clear=True))
         for text, index in [
+            ("first 1", 0),
+            ("second 1", 1),
+            ("Can I have the first one?", 0),
+            ("I need the first one", 0),
+            ("go for the third one", 2),
+            ("yes please add the first one", 0),
+            ("add the first one and place the order", 0),
+            ("I want to go with the third one", 2),
+            ("the third one add it to cart", 2),
+            ("add one masala dosa large", 0),
             ("add the first one to my cart please", 0),
             ("I will go with the first one", 0),
             ("first one add to cart", 0),
