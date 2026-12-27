@@ -400,3 +400,16 @@ body:has(#studio[open]) {
 #studio[data-conversation="AWAITING_CONFIRMATION"] #vApproval {
   border: 1px solid #ec955d;
 }
+
+#studio #vChoices .vFood[aria-current="true"] {
+  background: #fff3e5;
+  border-color: #ca4507;
+  box-shadow: inset 4px 0 #ca4507;
+}
+#studio #vChoices .vFood[aria-current="true"] .vIndex {
+  background: #aa3806;
+  color: #fff;
+}
+#studio #vChoices .vFood {
+  scroll-margin-block: 80px 12px;
+}

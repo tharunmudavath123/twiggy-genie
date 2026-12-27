@@ -173,7 +173,17 @@
       close();
     }
   }
+  function readingOption(number) {
+    const list = $("vChoices");
+    list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    if (!number) return;
+    const row = list.querySelectorAll(".vFood")[number - 1];
+    if (!row) return;
+    row.setAttribute("aria-current", "true");
+    row.scrollIntoView({block:"nearest"});
+  }
   function stop() {
+    readingOption();
     endMonitor();
     seq++;
     clearTimeout(delay);
@@ -888,35 +898,23 @@
       );
     }
     if (options?.length && !/^(No |Only )/.test(text)) {
-      if (locale() === "en-IN" && options.length > 1) {
+      if (options.length > 1) {
         const names = options.map(d => d.name);
-        const list = options.map((d,i) => {
-          const shop = names.indexOf(d.name) !== names.lastIndexOf(d.name) ? " from " + d.restaurant : "";
-          return (i+1) + ", " + d.name + shop + ", " + d.price + " rupees";
+        const list = options.map((d, i) => {
+          const shop = names.indexOf(d.name) !== names.lastIndexOf(d.name)
+            ? " " + d.restaurant : "";
+          return (i + 1) + ", " + d.name + shop + ", " + d.price +
+            localized(" rupees", " रुपये", " రూపాయలు");
         });
-        return list.join(". ") + ". Which one would you like?";
+        return list.join(". ") + localized(
+          ". Which one would you like?", ". कौन सा चाहिए?", ". ఏది కావాలి?"
+        );
       }
-      const best = options.reduce((a, b) =>
-        a.eta_minutes <= b.eta_minutes ? a : b,
-      );
-      const name = best.name,
-        price = best.price,
-        mins = best.eta_minutes;
-      const intro =
-        options.length > 1
-          ? localized(
-              "I found " + options.length + " options. Fastest is ",
-              "सबसे जल्दी। ",
-              "త్వరగా వచ్చేది. ",
-            )
-          : "";
-      return (
-        intro +
-        localized(
-          `${name}, ${price} rupees, about ${mins} minutes. Would you like that?`,
-          `${name}, ${price} रुपये, करीब ${mins} मिनट। कौन सा चाहिए?`,
-          `${name}, ${price} రూపాయలు, సుమారు ${mins} నిమిషాలు. ఏది కావాలి?`,
-        )
+      const {name, price, eta_minutes: mins} = options[0];
+      return localized(
+        `${name}, ${price} rupees, about ${mins} minutes. Would you like that?`,
+        `${name}, ${price} रुपये, करीब ${mins} मिनट। इसे जोड़ूँ?`,
+        `${name}, ${price} రూపాయలు, సుమారు ${mins} నిమిషాలు. జోడించనా?`,
       );
     }
     if (
@@ -1023,7 +1021,7 @@
     $("vChoices").replaceChildren();
     $("vReview").hidden = true;
     $("vPreview").hidden = true;
-    let response,
+    let placed = false, response,
       options,
       shortlist,
       cartEdit,
@@ -1049,6 +1047,7 @@
             ui.dataset.conversation = e.tool === "search_restaurants" ? "SEARCHING" : e.tool === "add_to_cart" ? "UPDATING_CART" : "PROCESSING";
             state("PROCESSING", progress[e.tool] || "Working on your request…");
           }
+          if (e.finished === "place_order" && e.ok) placed = true;
           if (e.finished) {
             tools += e.ms;
             stamp("Tools", tools);
@@ -1081,6 +1080,14 @@
           "Connection interrupted. Review your cart before retrying.",
         );
       stamp("Agent", now() - at);
+      // Only a successful placement in this turn ends the voice session.
+      // Keep the receipt and order tracking in the underlying conversation.
+      if (placed) {
+        $("vReply").textContent = result.answer;
+        paintCart();
+        finish();
+        return;
+      }
       picking = ["AWAITING_SELECTION", "AWAITING_CLARIFICATION"].includes(
         response.phase,
       );
@@ -1095,7 +1102,9 @@
         node(
           $("vChoices"),
           "p",
-          "Say “first one”, “second one” or “show more”.",
+          visible.length === 3
+            ? "Say “first one”, “second one” or “third one” to choose."
+            : "Say an option number or tap a dish.",
           "vHint",
         );
       for (const [i, d] of visible.entries()) {
@@ -1129,7 +1138,7 @@
               " min",
           ),
         );
-      if (response.phase === "ORDER_PLACED" || result.ready) ui.scrollTop = 0;
+      if (result.ready) ui.scrollTop = 0;
       if (result.ready) {
         pending = { ...response, read: false };
         $("vReviewNow").textContent = "Review order · " + money(response.summary.total);
@@ -1159,12 +1168,19 @@
           " ఖరారు చేయడానికి ఖరారు అని చెప్పి ఈ అంకెలు చెప్పండి. "
         ) + digits + ".";
       }
+      if (visible.length > 1)
+        $("vChoices").scrollIntoView({block: "nearest"});
       if (silent) {
         showApproval();
         listen();
       } else speak(last, true, at);
     } catch (e) {
       if (id === seq) {
+        if (placed) {
+          finish();
+          refresh().catch(error);
+          return;
+        }
         if (!response) $("vChoices").replaceChildren(...previousCards);
         fail(e);
         refresh().catch(() => {});
@@ -1198,6 +1214,7 @@
     const end = (ok) => {
       if (id !== seq || ended) return;
       ended = true;
+      readingOption();
       clearTimeout(startTimer);
       endMonitor();
       clearTimeout(timer);
@@ -1256,7 +1273,9 @@
         const preferred = chosen || exact.find(v => /natural|neural|premium/i.test(v.name)) || exact[0];
         if (preferred) u.voice = preferred;
         u.onstart = () => {
+          if (id !== seq || ended) return;
           if (ui.dataset.state !== "SPEAKING") onstart();
+          readingOption(Number(/^(\d+), /.exec(u.text)?.[1]));
         };
         u.onend = next;
         u.onerror = () => end(false);

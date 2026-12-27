@@ -73,6 +73,14 @@ def resolve(t, s):
     phrase = re.sub(r"^(?:(?:can you|could you|please) )+", "", phrase)
     phrase = phrase.removesuffix(" please")
     phrase = re.sub(
+        r"^(?:place (?:the |my )?order (?:with|for)|order) (?:option )?(?:the )?",
+        "add ", phrase,
+    )
+    phrase = re.sub(
+        r"^(?:the )?((?:first|second|third|1st|2nd|3rd) (?:one|option)) "
+        r"(?:to |and )?place (?:the |my )?order$", r"add \1", phrase
+    )
+    phrase = re.sub(
         r"^(?:(?:i want|i would like|i'd like) to (?:order|add|take|choose)|"
         r"i(?:'ll| will) go with|go ahead with|put|place (?:my |the )?order (?:of|for)) ",
         "add ", phrase,

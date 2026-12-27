@@ -31,7 +31,7 @@ with sync_playwright() as p:
     };
     Object.defineProperty(window,'speechSynthesis',{value:{
       getVoices(){return []},cancel(){window.cancelled=true},
-      speak(u){(window.utteranceLog ||= []).push(u.text);window.utterance=u.text;answers++;window.cancelled=false;u.onstart();if(!window.hold)setTimeout(()=>u.onend?.(),30)}
+      speak(u){window.currentSpeech=u;(window.utteranceLog ||= []).push(u.text);window.utterance=u.text;answers++;window.cancelled=false;u.onstart();if(!window.hold)setTimeout(()=>u.onend?.(),30)}
     }});
     window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
     """)
@@ -41,6 +41,20 @@ with sync_playwright() as p:
 
     def wait(state):
         t.wait_for_selector(f'#studio[data-state="{state}"]', timeout=10000)
+
+    def ended():
+        t.wait_for_function("!studio.open && studio.dataset.state==='ENDED'")
+        t.wait_for_selector("#tracking")
+        count = t.evaluate("[answers,tracks.length]")
+        t.wait_for_timeout(500)
+        assert count == t.evaluate("[answers,tracks.length]")
+        assert t.evaluate("tracks.every(x=>x.readyState==='ended') && rec.stopped && cancelled")
+        assert not t.locator("#vCart .vFood").count()
+
+    def reopen():
+        t.click("#talkGenie")
+        t.click("#vGo")
+        wait("LISTENING")
 
     for w in [360, 390, 430, 768, 1024, 1440, 1920]:
         t.set_viewport_size(dict(width=w, height=844))
@@ -113,8 +127,8 @@ with sync_playwright() as p:
     t.evaluate("window.hold=false")
     t.click("#vYes")
     t.wait_for_function("vReply.textContent.includes('Order placed')")
-    wait("LISTENING")
-    assert t.locator("#vCart .vFood").count() == 0
+    ended()
+    reopen()
     t.evaluate(
         "vInterrupt.checked=true;window.trigger=true;window.hold=true;say('show dosa')"
     )
@@ -149,9 +163,7 @@ with sync_playwright() as p:
     assert ", ".join(digits) in t.evaluate("window.utterance")
     t.evaluate("v => say(v)", "confirm " + " ".join(digits))
     t.wait_for_function("vReply.textContent.includes('Order placed')")
-    wait("LISTENING")
-    assert not t.locator("#vCart .vFood").count()
-    t.click("#vEnd")
+    ended()
     # The composer microphone supports both hands-free and editable dictation.
     t.click("#talk")
     t.click("#mic")
@@ -200,8 +212,8 @@ with sync_playwright() as p:
     t.evaluate("window.hold=false")
     t.click("#vYes")
     t.wait_for_function("vReply.textContent.includes('Order placed')")
-    wait("LISTENING")
-    assert not t.locator("#vCart .vFood").count()
+    ended()
+    reopen()
     t.evaluate("say('show dosa under 300')")
     wait("LISTENING")
     t.evaluate("say('add the first one to my cart please')")
@@ -210,9 +222,33 @@ with sync_playwright() as p:
     words = "zero one two three four five six seven eight nine".split()
     t.evaluate("s=>say(s)", "confirm, " + ", ".join(words[int(x)] for x in code))
     t.wait_for_function("vReply.textContent.includes('Order placed')")
+    ended()
+    reopen()
+    t.evaluate("window.hold=true; say('show dosa under 300')")
+    wait("SPEAKING")
+    rows = t.locator("#vChoices .vFood")
+    assert rows.count() == 3
+    assert "third one" in t.inner_text("#vChoices")
+    for index in range(3):
+        if index:
+            t.evaluate("window.currentSpeech.onend()")
+        assert rows.nth(index).get_attribute("aria-current") == "true"
+        assert rows.nth(index).locator("strong").inner_text() in t.evaluate("utterance")
+    assert rows.nth(2).evaluate("el=>el.getBoundingClientRect().bottom <= studio.getBoundingClientRect().bottom+1")
+    dish = rows.nth(2).locator("strong").inner_text()
+    t.evaluate("window.hold=false;window.currentSpeech.onend()")
     wait("LISTENING")
-    assert not t.locator("#vCart .vFood").count()
-    t.click("#vEnd")
+    t.evaluate("say('the third one to place the order')")
+    wait("AWAITING_CONFIRMATION")
+    assert t.inner_text("#vCart strong") == "1 × " + dish
+    t.click("#vNo")
+    wait("LISTENING")
+    assert not t.is_visible("#vApproval")
+    t.click("#vSound")
+    t.evaluate("say('review my order')")
+    wait("AWAITING_CONFIRMATION")
+    t.click("#vYes")
+    ended()
     t.evaluate("window.SpeechRecognition=window.webkitSpeechRecognition=undefined")
     t.route("**/api/speech/config", lambda r: r.fulfill(json={}))
     t.click("#talkGenie")
