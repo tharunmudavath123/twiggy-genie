@@ -2,6 +2,8 @@
 
 ## Reference resolution and confirmation
 
+Hinglish normalization consumes delivery verbs such as “bhej do” together, preserving a leading “do” as a count of two. Negative delivery requests leave the cart unchanged. Sweet requests map to the Desserts category, with Jain and allergen constraints enforced through typed search filters and validated again at basket update. If the basket limit rules out the quantity, the response can show a lower bound computed from open, local, diet-compatible catalogue entries. Time and spice filters can further narrow those results.
+
 The chat endpoint serializes each session, loads the current profile and restores a session-scoped conversation snapshot. The database contains the latest result window, page offset, visible options, clarification IDs, focus, prior selection, active filters, meal choices and a single revision-bound undo record. The snapshot excludes the profile copy, voice challenge and active approval ticket. After restart the server requires a fresh preview. A different login has its own conversation. The authoritative cart belongs to the account and is re-read before edits.
 
 1. The agent normalizes recognized food aliases, positions and corrections. A clarification replaces the current options with the exact ordered subset sent to both interfaces. Prices and restaurant references narrow that set. Ties require clarification. Comparison and page changes can run without model or tool calls.

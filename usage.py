@@ -7,7 +7,18 @@ def usage_details(rows):
     counted = [e for e in events if e.get("input_tokens") is not None
                and e.get("output_tokens") is not None]
     priced = [e["usd"] for e in events if e.get("usd") is not None]
+    if not events and rows and all(row.get("planner") == ["local"] for row in rows):
+        routing = "rules_only"
+        note = "All tasks used deterministic rules. No language model calls or fallback events were recorded. Speech and hosting are excluded."
+    elif events:
+        routing = "model_assisted" if any(e["planner"] == "model" for e in events) else "fallback_only"
+        note = "Usage covers recorded planner events. Missing provider usage and pricing are unknown."
+    else:
+        routing = "unverified"
+        note = "Routing details are missing for this run."
     return {
+        "routing": routing,
+        "explanation": note,
         "planner_events": len(events),
         "events_with_tokens": len(counted),
         "events_with_cost": len(priced),

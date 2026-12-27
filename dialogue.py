@@ -12,6 +12,10 @@ TERMS = sorted(
     key=lambda w: (-len(w), w),
 )
 ALIASES = {
+    **dict.fromkeys(("meetha", "mitha", "meethi", "mithai", "mithaiyan", "मीठा", "मिठाई"), "desserts"),
+    "चाहिए": "chahiye",
+    "जैन": "jain",
+    "कुछ": "kuch",
     "dosas": "dosa",
     "idly": "idli",
     "idlis": "idli",
@@ -49,7 +53,12 @@ def normalize_food(t):
     t = re.sub(r"\b(order|add|recommend|suggest|select)\s+kar\s+(?:do|de|dijiye|dena)\b", r"\1 karo", t)
     for alias, word in ALIASES.items():
         t = re.sub(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", word, t)
-    return t
+    # Remove a delivery verb as a unit so its "do" never becomes quantity two.
+    t = re.sub(r"\b(?:bhej|bhejh|bhijwa|भेज)\s+(?:do|de|dena|dijiye|dijie|दो)\b|\b(?:bhejo|bhejna|भेजो)\b", " ", t)
+    t = " ".join(t.split())
+    t = re.sub(r"^दो (?=\S)", "two ", t)
+    t = re.sub(r"^(?:(?:bhai|mujhe|mujhey|please|yaar|mere liye|zara)\s+)+(?=(?:ek|do|teen|chaar|[1-9]\d*)\s+)", "", t)
+    return re.sub(r"^(teen|chaar) (?=\S)", lambda m: "three " if m[1] == "teen" else "four ", t)
 
 
 def entity(t):
@@ -174,7 +183,7 @@ def unknown(t, query, cuisine, rest):
     return ""
 
 
-def unavailable(p, query, cuisine, rest, filters, maximum):
+def unavailable(p, query, cuisine, rest, filters, maximum, units=1):
     name = query or cuisine or "food"
     if not p:
         return f"No matching {name} within your budget and restrictions. Try a different dish?"
@@ -210,7 +219,11 @@ def unavailable(p, query, cuisine, rest, filters, maximum):
     elif not eligible:
         reason = f"Listed allergens rule out the matching {name}. Kitchen cross-contact is unknown"
     elif min(x["price"] for x in eligible) > maximum:
-        reason = f"No {name} fits your budget of ₹{maximum} per item"
+        lowest = min(x["price"] for x in eligible)
+        if units > 1:
+            reason = f"{units} × {name} would cost at least ₹{lowest * units}"
+        else:
+            reason = f"No matching item fits your budget of ₹{maximum} per item for {name}"
     elif filters.get("max_eta"):
         reason = f"No eligible {name} fits the {filters['max_eta']}-minute delivery limit and other restrictions"
     else:

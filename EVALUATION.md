@@ -2,6 +2,8 @@
 
 ## Report selection and usage coverage
 
+The report and dashboard derive `usage.routing` from the stored task paths and planner events. The voice-stage archive records all 40 paths as local rules, with zero model events and zero fallback events. Its zero inference cost excludes transcription, synthesis and hosting. Use the hybrid archive to assess historical model execution. A missing routing record is labelled unverified.
+
 The authenticated `GET /api/report` defaults to `voice-stage`, matching Evaluation Studio. Select `?kind=hosted-final` for the historical hybrid run that the endpoint previously returned, or `?kind=local-final` for the local benchmark. The `run`, `release` and `completed_utc` fields identify the recorded evidence. These figures do not measure current traffic.
 
 | Recorded run | Input tokens observed | Output tokens observed | Estimated model cost |

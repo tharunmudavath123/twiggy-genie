@@ -52,6 +52,23 @@ class Voice(unittest.TestCase):
     def approve(self, p, **kw):
         return self.say("confirm " + p["challenge"], p, **kw)
 
+    def test_hinglish_sweets(self):
+        p = self.say("kuch meetha jain chahiye 200 ke neeche")
+        self.assertEqual(p["cap"], 199)
+        items = self.options()
+        self.assertTrue(items)
+        self.assertTrue(all(x["jain_friendly"] and x["price"] < 200 for x in items))
+        self.assertFalse(any(e.get("tool") == "place_order" for e in self.events))
+
+    def test_hinglish_two_dosas(self):
+        self.say("do masala dosa bhej do")
+        first = self.options()[0]
+        order = self.say("pehla wala")
+        item, = order["summary"]["items"]
+        self.assertEqual(item["id"], first["id"])
+        self.assertEqual(item["quantity"], 2)
+        self.assertFalse(any(e.get("tool") == "place_order" for e in self.events))
+
     def test_hinglish_request_and_followup(self):
         q = self.say("bhai kuch teekha veg order kar do 300 ke andar")
         self.assertEqual(q["cap"], 299)

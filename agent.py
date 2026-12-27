@@ -162,7 +162,7 @@ def compare(t, state):
 
 
 def number(text):
-    return {"two": 2, "do": 2, "three": 3, "teen": 3, "one": 1, "ek": 1, "four": 4}.get(
+    return {"two": 2, "do": 2, "three": 3, "teen": 3, "chaar": 4, "one": 1, "ek": 1, "four": 4}.get(
         text, int(text) if text.isdigit() else 1
     )
 
@@ -198,6 +198,13 @@ async def respond(message, call, state, emit, *, voice=False):
     restaurant_reply = await nearby(canonical(corrections(t)), state, call, emit, voice)
     if restaurant_reply is not None:
         return restaurant_reply
+    if re.search(r"\b(?:mat|nahi|nahin|don't|dont|do not)\b|मत|नहीं", t) and re.search(
+        r"\b(?:bhej|bhejh|bhejo|bhejna|bhijwa)\b|भेज", t
+    ):
+        state.pop("ticket", None)
+        if state.get("phase") == "AWAITING_CONFIRMATION":
+            phase(state, "IDLE")
+        return "Nothing ordered. Your cart is unchanged. Would you like to browse instead?"
     t = normalize_food(t)
     t = {
         "delete that": "remove it",
@@ -1152,7 +1159,7 @@ async def respond(message, call, state, emit, *, voice=False):
             return await which(match or lines, 0)
         return await edit(mode="set", dish_id=match[0]["id"], quantity=0)
     qty = re.search(
-        r"\b(?:make it |for |order |get me |add |^)(one|two|three|four|ek|do|teen|\d+)\b(?!\s*(?:min|hour))",
+        r"\b(?:make it |for |order |get me |add |^)(one|two|three|four|ek|do|teen|chaar|\d+)\b(?!\s*(?:min|hour))",
         t,
     )
     n = number(qty[1]) if qty else 1
@@ -1301,6 +1308,8 @@ async def respond(message, call, state, emit, *, voice=False):
     if "from " in t and not rest:
         return "I couldn’t match that restaurant. What is its exact name?"
     query = grounded
+    if cuisine == "Desserts":
+        filters.setdefault("min_spice", 0)
     if t.startswith("show") and "sweet" in t and not query:
         cuisine = "Desserts"
     problem = conflict(t, state.get("_profile"))
@@ -1458,7 +1467,7 @@ async def respond(message, call, state, emit, *, voice=False):
         if problem:
             return problem
         reason = unavailable(
-            state.get("_profile"), query, cuisine, rest, filters, available // n
+            state.get("_profile"), query, cuisine, rest, filters, available // n, n
         )
         if n > 1:
             policy = " Orders above ₹2,000 need two approvals." if n >= 5 else ""

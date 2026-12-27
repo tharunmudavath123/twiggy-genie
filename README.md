@@ -4,6 +4,12 @@ Order from a six-city catalogue through a conversational web app or an authentic
 
 ## Preview checks · 27 December 2026
 
+The preview runs from [genie-reliability-20261225](https://github.com/tharunmudavath123/twiggy-genie/tree/genie-reliability-20261225). Review the [architecture](ARCHITECTURE.md), [Hinglish tests](test_extra.py), [voice tests](voice_tests.py) and [SDK probe](verify_remote.py) on this branch.
+
+Try “kuch meetha jain chahiye 200 ke neeche” and “do masala dosa bhej do” in separate Bengaluru demo sessions. The second request means two portions. A ₹500 profile cannot cover the ₹544 minimum. With a ₹600 profile the two portions can be previewed. Checkout requires separate approval.
+
+The evaluation summary labels the planner path in `usage.routing`. A `rules_only` run used no paid inference and recorded no fallbacks. It cannot measure model reliability. The speech configuration fields `whisper` and `tts` describe external providers. Check `local`, `local_model` and `device_fallback` for server-side English transcription and basic speech synthesis. Local transcripts require review.
+
 Try “bhai kuch teekha veg order kar do 300 ke andar”. The request keeps the total below ₹300. Text chat prepares a preview. Voice presents matching dishes for selection. A separate approval is required to place the order.
 
 Restaurant menus and group invitations show the original catalogue ID and label alongside the storefront name. For example, Tiffin Hub and Chaat Hub 1 both identify R001. MCP keeps the dataset label. To clear a cart, call `add_to_cart` with `{"mode":"clear","dish_id":""}`. The default add mode rejects an empty dish ID.

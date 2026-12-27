@@ -42,6 +42,60 @@ class Checks(unittest.TestCase):
         with patch.dict(os.environ, LLM_API_KEY=""):
             return asyncio.run(respond(t, self.call, self.state, self.emit))
 
+    def test_hinglish_dessert_limits(self):
+        for word in ("meetha", "mitha", "mithai", "meethi"):
+            with self.subTest(word=word):
+                self.login(diet="nonveg")
+                self.state = {}
+                self.say(f"kuch {word} jain chahiye 200 ke neeche")
+                item, = c.view_cart().items
+                self.assertEqual(c.R[item.restaurant_id]["cuisine"], "Desserts")
+                self.assertTrue(item.jain_friendly)
+                self.assertEqual(item.veg_type, "veg")
+                self.assertNotIn("peanut", item.allergens)
+                self.assertLess(item.price, 200)
+                self.assertEqual(self.state["cap"], 199)
+
+    def test_hinglish_delivery_verb(self):
+        for text, count in [
+            ("do masala dosa bhej do", 2),
+            ("mujhe do masala dosa bhej do", 2),
+            ("masala dosa bhej do", 1),
+            ("ek masala dosa bhej do", 1),
+            ("दो मसाला डोसा भेज दो", 2),
+            ("bhai teen masala dosa bhejo", 3),
+        ]:
+            with self.subTest(text=text):
+                self.login(budget=1000)
+                self.state = {}
+                self.say(text)
+                item, = c.view_cart().items
+                self.assertEqual(item.quantity, count)
+                self.assertEqual(item.name, "Masala Dosa")
+                self.assertTrue(self.state.get("ticket"))
+
+    def test_hinglish_declined_delivery(self):
+        for text in ("do masala dosa mat bhejna", "masala dosa nahi bhejna",
+                     "masala dosa mat bhej do"):
+            self.say(text)
+            self.assertFalse(c.view_cart().items)
+            self.assertFalse(self.state.get("ticket"))
+
+    def test_hinglish_two_dosas_over_limit(self):
+        self.state["_profile"] = {"city": "Bengaluru", "diet": "veg", "allergens": ["peanut"]}
+        reply = self.say("do masala dosa bhej do")
+        self.assertIn("₹544", reply)
+        self.assertIn("₹500", reply)
+        self.assertFalse(c.view_cart().items)
+
+    def test_rules_usage_explanation(self):
+        from usage import usage_details
+        details = usage_details([{"trace": [], "planner": ["local"]}])
+        self.assertEqual(details["routing"], "rules_only")
+        self.assertIn("No language model calls", details["explanation"])
+        self.assertEqual(usage_details([])["routing"], "unverified")
+        self.assertEqual(usage_details([{"trace": [{"planner":"fallback"}]}])["routing"], "fallback_only")
+
     def test_hinglish_order_within_limit(self):
         self.login(diet="nonveg")
         self.say("bhai kuch teekha veg order kar do 300 ke andar")

@@ -66,6 +66,7 @@ export async function report() {
       Math.round((s.passed * 100) / s.tasks) + "% passed",
       "heroStat",
     );
+    if (s.usage?.explanation) node(content, "p", s.usage.explanation);
     const metrics = node(content, "div", "", "metrics");
     function metric(label, value, count, max = rows.length) {
       let card = node(metrics, "div");
