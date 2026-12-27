@@ -42,6 +42,71 @@ class Checks(unittest.TestCase):
         with patch.dict(os.environ, LLM_API_KEY=""):
             return asyncio.run(respond(t, self.call, self.state, self.emit))
 
+    def test_hinglish_order_within_limit(self):
+        self.login(diet="nonveg")
+        self.say("bhai kuch teekha veg order kar do 300 ke andar")
+        cart = c.view_cart()
+        self.assertEqual(len(cart.items), 1)
+        item = cart.items[0]
+        self.assertEqual(item.quantity, 1)
+        self.assertEqual(item.veg_type, "veg")
+        self.assertGreaterEqual(item.spice_level, 4)
+        self.assertNotIn("peanut", item.allergens)
+        self.assertLess(cart.total, 300)
+        self.assertTrue(self.state.get("ticket"))
+
+    def test_hinglish_negation(self):
+        self.say("bhai kuch teekha veg order mat karna 300 ke andar")
+        self.assertFalse(c.view_cart().items)
+        self.assertFalse(self.state.get("ticket"))
+
+    def test_hinglish_do_quantity(self):
+        from dialogue import normalize_food
+        self.assertEqual(normalize_food("do dosa order kar do"), "do dosa order karo")
+        self.assertEqual(normalize_food("order do dosa"), "order do dosa")
+
+    def test_allergy_article(self):
+        from dialogue import conflict
+        self.assertIn("an egg allergy", conflict("egg", {"allergens": ["egg"]}))
+        self.assertIn("a peanut allergy", conflict("peanut", {"allergens": ["peanut"]}))
+
+    def test_clear_documentation(self):
+        self.assertIn('mode="clear"', c.add_to_cart.__doc__)
+        c.add_to_cart("D0001")
+        with self.assertRaises(ValueError):
+            c.add_to_cart("")
+        self.assertTrue(c.view_cart().items)
+        self.assertFalse(c.add_to_cart("", mode="clear").items)
+
+    def test_group_catalogue_link(self):
+        c.add_to_cart("D0001")
+        key = share()["code"]
+        self.login()
+        menu = contribute(Contribution(code=key))
+        self.assertEqual(menu["restaurant_id"], "R001")
+        self.assertEqual(menu["catalogue_name"], c.get_menu("R001").restaurants[0].name)
+        self.assertEqual(menu["restaurant"], "Tiffin Hub")
+
+    def test_usage_coverage(self):
+        from usage import usage_details
+        usage = usage_details([{"trace": [
+            {"planner":"model", "input_tokens":23, "output_tokens":4, "usd":0.001},
+            {"planner":"fallback", "usd":None},
+        ]}])
+        self.assertEqual(usage["known_input_tokens"], 23)
+        self.assertEqual(usage["known_output_tokens"], 4)
+        self.assertEqual(usage["cost_coverage"], "partial")
+        self.assertEqual(usage["known_usd"], 0.001)
+        self.assertEqual(usage_details([])["known_usd"], 0)
+        self.assertIsNone(usage_details([{"trace":[{"planner":"fallback"}]}])["known_usd"])
+
+    def test_recorded_run(self):
+        from app import report
+        self.assertEqual(report()["run"], "voice-stage")
+        self.assertTrue(report()["recorded"])
+        with self.assertRaises(HTTPException):
+            report("../private")
+
     def test_servings_are_not_currency(self):
         from planner import Intent
 

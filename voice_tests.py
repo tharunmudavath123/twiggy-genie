@@ -52,6 +52,21 @@ class Voice(unittest.TestCase):
     def approve(self, p, **kw):
         return self.say("confirm " + p["challenge"], p, **kw)
 
+    def test_hinglish_request_and_followup(self):
+        q = self.say("bhai kuch teekha veg order kar do 300 ke andar")
+        self.assertEqual(q["cap"], 299)
+        dishes = self.options()
+        self.assertTrue(dishes)
+        self.assertTrue(all(d["spice_level"] >= 4 and d["veg_type"] == "veg"
+                            and d["price"] < 300 for d in dishes))
+        selected = self.say("pehla wala")
+        self.assertEqual(selected["summary"]["items"][0]["id"], dishes[0]["id"])
+
+    def test_public_liveness_only(self):
+        for url in ["/health", "/api/health"]:
+            self.assertEqual(self.c.get(url, headers={"Authorization": ""}).json(), {"status":"ok"})
+        self.assertEqual(self.c.get("/api/profile", headers={"Authorization": ""}).status_code, 401)
+
     def test_spoken_currency(self):
         p = self.say("Show me something spicy under three hundred rupees")
         self.assertEqual(p["cap"], 299)

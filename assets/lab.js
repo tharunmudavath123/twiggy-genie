@@ -97,7 +97,7 @@ export async function report() {
     for (const key of ["input_tokens", "output_tokens"])
       metric(
         key.replace("_", " ") + (s[key] == null ? " · partial" : ""),
-        rows.reduce((a, x) => a + (x[key] || 0), 0),
+        s[key] ?? (s.usage?.events_with_tokens ? s.usage["known_" + key] : "Unknown"),
       );
     for (const mode of ["model", "fallback", "local"]) {
       const subset = rows.filter((r) => r.planner.includes(mode));
@@ -108,6 +108,11 @@ export async function report() {
         );
     }
     metric("Inference USD", s.total_inference_usd ?? "Unknown");
+    if (s.usage?.planner_events) {
+      metric("Usage recorded", s.usage.events_with_tokens + " / " + s.usage.planner_events + " events");
+      if (s.total_inference_usd == null)
+        node(content, "small", "Some provider usage or prices were unavailable. Missing costs are excluded from partial figures.");
+    }
     const groups = {};
     for (const r of rows) {
       for (const k of [

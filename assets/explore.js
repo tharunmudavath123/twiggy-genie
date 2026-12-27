@@ -389,6 +389,7 @@ async function menu(r) {
       " km · " +
       (r.open ? "Open · From " + r.eta + " min" : "Closed"),
   );
+  if (r.catalogue_name) node(intro, "small", "Catalogue · " + r.id + " · " + r.catalogue_name);
   node(intro, "small", "Showing diet, listed allergen and budget matches");
   btn(
     intro,

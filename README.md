@@ -2,6 +2,16 @@
 
 Order from a six-city catalogue through a conversational web app or an authenticated MCP client. The app uses the same eight MCP tools as external assistants. Delivery, addresses and payments are simulated. Use fictitious personal information.
 
+## Preview checks · 27 December 2026
+
+Try “bhai kuch teekha veg order kar do 300 ke andar”. The request keeps the total below ₹300. Text chat prepares a preview. Voice presents matching dishes for selection. A separate approval is required to place the order.
+
+Restaurant menus and group invitations show the original catalogue ID and label alongside the storefront name. For example, Tiffin Hub and Chaat Hub 1 both identify R001. MCP keeps the dataset label. To clear a cart, call `add_to_cart` with `{"mode":"clear","dish_id":""}`. The default add mode rejects an empty dish ID.
+
+Public liveness probes are `GET /health` and `GET /api/health`. Use `/healthz` for the database check and `/readyz` for the release, catalogue counts and storage engine. Business APIs still require authentication.
+
+The authenticated `/api/report` defaults to the same recorded staging run as Evaluation Studio. Use `?kind=hosted-final` for the archived hybrid model benchmark or `?kind=local-final` for local rules. See [usage coverage](EVALUATION.md) for recorded tokens and unavailable costs.
+
 ## Voice and catalogue audit · 26 December 2026
 
 [Voice upgrade preview](https://twiggy-genie-voice-upgrade.onrender.com/) · [Test results, timing and demo](RELIABILITY.md) · [How conversation state works](ARCHITECTURE.md)

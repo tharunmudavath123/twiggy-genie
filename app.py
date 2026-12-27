@@ -20,6 +20,7 @@ from mcp.client.streamable_http import streamable_http_client
 from pydantic import BaseModel, Field
 
 from agent import respond
+from usage import usage_details
 from storefront import display
 from speech import (
     router as speech_router,
@@ -528,6 +529,12 @@ def ready():
     }
 
 
+@app.get("/health")
+@app.get("/api/health")
+def liveness():
+    return {"status": "ok"}
+
+
 @app.get("/healthz")
 def health():
     with db() as c:
@@ -548,6 +555,7 @@ def evidence(kind: str):
     ):
         raise HTTPException(404, "Unknown run")
     data = json.loads(Path(kind + ".json").read_text())
+    data["summary"]["usage"] = usage_details(data["results"])
     tasks = json.loads(Path("data/intents.json").read_text())
     for row, case in zip(data["results"], tasks, strict=True):
         row.update(text=case["text"], expect=case["expect"])
@@ -555,8 +563,13 @@ def evidence(kind: str):
 
 
 @app.get("/api/report")
-def report():
-    return json.loads(Path("hosted-final.json").read_text())["summary"]
+def report(kind: str = "voice-stage"):
+    """Recorded benchmark, defaulting to the same run as Evaluation Studio."""
+    if kind not in ("voice-stage", "hosted-final", "local-final"):
+        raise HTTPException(404, "Unknown run")
+    data = json.loads(Path(kind + ".json").read_text())
+    return dict(data["summary"], run=kind, recorded=True,
+                usage=usage_details(data["results"]))
 
 
 @app.get("/api/history")
@@ -631,6 +644,8 @@ class Auth:
             or scope["path"].startswith("/assets/")
             or scope["path"]
             in (
+                "/health",
+                "/api/health",
                 "/healthz",
                 "/readyz",
                 "/",

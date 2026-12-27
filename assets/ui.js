@@ -267,6 +267,7 @@ async function join() {
   const p = modal("Add to a group cart");
   const menu = await api("group", { code });
   node(p, "strong", menu.restaurant);
+  if (menu.catalogue_name) node(p, "small", "Catalogue · " + menu.restaurant_id + " · " + menu.catalogue_name);
   node(
     p,
     "small",

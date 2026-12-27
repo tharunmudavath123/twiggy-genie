@@ -446,7 +446,7 @@ def add_to_cart(
     max_eta: int | None = None,
     revision: int | None = None,
 ) -> Cart:
-    """Add units, set absolute quantity (0 removes), replace replace_id, or clear with empty dish_id. Invalidates previews."""
+    """Add units, set absolute quantity (0 removes), replace replace_id, or clear with mode="clear" and dish_id="". Empty dish_id alone does not clear the cart. Invalidates previews."""
     with db() as c:
         row, p, cart = account(c)
         if revision is not None and revision != row["revision"]:

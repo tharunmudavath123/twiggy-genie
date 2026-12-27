@@ -1,5 +1,19 @@
 # Voice verification · 26 December 2026
 
+## Report selection and usage coverage
+
+The authenticated `GET /api/report` defaults to `voice-stage`, matching Evaluation Studio. Select `?kind=hosted-final` for the historical hybrid run that the endpoint previously returned, or `?kind=local-final` for the local benchmark. The `run`, `release` and `completed_utc` fields identify the recorded evidence. These figures do not measure current traffic.
+
+| Recorded run | Input tokens observed | Output tokens observed | Estimated model cost |
+|---|---:|---:|---|
+| Staging rules, 051ca6a82e65 | 0 | 0 | $0 |
+| Hybrid, dc9bfe3 | 10,009 | 7,940 | Unknown |
+
+The hybrid archive contains token counts on 20 of 34 planner events. The other 14 were fallbacks. None of the 34 events includes a price. The `usage` object returns observed subtotals and coverage. Incomplete full-run totals remain null. No prices were inferred from current rates.
+
+For future runs, configure `LLM_INPUT_PER_M` and `LLM_OUTPUT_PER_M` in USD per million tokens on the server. Use `LLM_SECONDARY_INPUT_PER_M` and `LLM_SECONDARY_OUTPUT_PER_M` for a secondary model. Each priced event costs (input tokens × input rate + output tokens × output rate) / 1,000,000. Hosting and speech are excluded.
+
+
 [Voice report](VOICE.md) · [Rules on staging](voice-stage.json) · [Local rules](local-final.json) · [Production hybrid archive](hosted-final.json)
 
 The original evaluator ran against application revision 051ca6a82e65. All 40 intents ran locally and again on the separate free Render service. Both passed 36/40 with five confirmed receipts and no detected constraint violations or premature orders. The same four catalogue misses remain, with evidence below. These runs used no model tokens. They do not measure provider reliability.

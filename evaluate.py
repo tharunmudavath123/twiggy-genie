@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import httpx
+from usage import usage_details
 
 
 def load(name):
@@ -225,6 +226,7 @@ if __name__ == "__main__":
         summary[k] = (
             sum(r[k] for r in rows) if all(r[k] is not None for r in rows) else None
         )
+    summary["usage"] = usage_details(rows)
     print(summary)
     hosted = os.getenv("EVAL_BASE", "").startswith("https://")
     out = Path(

@@ -146,6 +146,7 @@ def discover(request: Request, q: str = "", restaurant: str = "", offset: int = 
             dict(
                 id=k,
                 name=NAMES[k],
+                catalogue_name=r["name"],
                 rating=r["rating"],
                 cuisine=r["cuisine"],
                 open=r["is_open"],

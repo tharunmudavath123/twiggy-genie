@@ -45,6 +45,8 @@ GENERIC = set(
 
 
 def normalize_food(t):
+    # "kar do" is an imperative here. Keep "do" elsewhere as a quantity.
+    t = re.sub(r"\b(order|add|recommend|suggest|select)\s+kar\s+(?:do|de|dijiye|dena)\b", r"\1 karo", t)
     for alias, word in ALIASES.items():
         t = re.sub(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", word, t)
     return t
@@ -79,7 +81,8 @@ def conflict(t, p):
             "shellfish": "prawns?|crab|shellfish",
         }.get(a, a)
         if re.search(r"\b(?:" + words + r")\b", clean):
-            return f"Your profile lists a {a.replace('_', ' ')} allergy. I can’t recommend that. Look for alternatives without that listed allergen? Kitchen cross-contact is unknown."
+            article = "an" if a[0].lower() in "aeiou" else "a"
+            return f"Your profile lists {article} {a.replace('_', ' ')} allergy. I can’t recommend that. Look for alternatives without that listed allergen? Kitchen cross-contact is unknown."
     meat = re.search(
         r"\b(chicken|mutton|fish|prawns?|crab|meat|beef|pork|seafood)\b", clean
     )
